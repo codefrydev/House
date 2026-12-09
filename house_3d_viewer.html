@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D House Model &amp; Print Viewer — 38'-0" × 59'-10"</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #26272b;
+      --surface: rgba(44, 45, 50, 0.9);
+      --surface-hover: #3a3b42;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #e4e4e7;
+      --muted: #a1a1aa;
+      --active-bg: #52525b;
+      --active-fg: #fafafa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      background: #26272b;
+      color: var(--text);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+    }
+
+    .hud-header {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 20;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      pointer-events: none;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+    .hud-header h1 {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .hud-header p {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ui-toggle-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 30;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      transition: background 0.15s;
+    }
+    .ui-toggle-btn:hover { background: var(--surface-hover); }
+
+    .controls-panel {
+      position: fixed;
+      top: 56px;
+      right: 16px;
+      z-index: 20;
+      width: 244px;
+      max-height: calc(100vh - 72px);
+      overflow-y: auto;
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    .section-title {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+
+    button, select {
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #323338;
+      color: var(--text);
+      padding: 6px 9px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    button:hover, select:hover {
+      background: var(--surface-hover);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    button:active { transform: translateY(0.5px); }
+    button.primary {
+      background: var(--active-bg);
+      border-color: rgba(255, 255, 255, 0.16);
+      color: var(--active-fg);
+    }
+    button.primary:hover { background: #63636e; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      padding: 3px 0;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .toggle-row input {
+      accent-color: var(--active-bg);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+    }
+    .slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--active-bg);
+    }
+
+    .export-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .dims-badge {
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .room-label {
+      background: rgba(38, 39, 43, 0.86);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e4e4e7;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-align: center;
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+    }
+    .room-label span {
+      display: block;
+      font-size: 8.5px;
+      font-weight: 500;
+      color: #a1a1aa;
+    }
+
+    .hint-bar {
+      position: fixed;
+      bottom: 14px;
+      left: 16px;
+      z-index: 20;
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    body.ui-hidden .hud-header,
+    body.ui-hidden .controls-panel,
+    body.ui-hidden .hint-bar {
+      display: none;
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="ui-hidden">
+  <div id="canvas-container"></div>
+
+  <button id="toggle-ui-btn" class="ui-toggle-btn" title="Shortcut: H">Show UI (H)</button>
+
+  <div class="hud-header">
+    <h1>Unified Residential Floor Plan — 3D Model</h1>
+    <p>38'-0" × 59'-10" • 4 Bedrooms • Puja Room • 2 Kitchens • Parking</p>
+  </div>
+
+  <aside class="controls-panel">
+    <div>
+      <div class="section-title">Camera Views</div>
+      <div class="btn-grid">
+        <button id="view-iso">Isometric</button>
+        <button id="view-top">Top Plan</button>
+        <button id="view-front">Front View</button>
+        <button id="view-living">Living Hall</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">Display Layers</div>
+      <label class="toggle-row">
+        <span>Furniture</span>
+        <input type="checkbox" id="toggle-furniture" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Doors &amp; Glass</span>
+        <input type="checkbox" id="toggle-doors" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Room Labels</span>
+        <input type="checkbox" id="toggle-labels" />
+      </label>
+      <label class="toggle-row">
+        <span>3D Print Preview (PLA)</span>
+        <input type="checkbox" id="toggle-print-preview" />
+      </label>
+    </div>
+
+    <div class="slider-row">
+      <div style="display:flex;justify-content:space-between;">
+        <span class="section-title" style="margin:0;">Wall Cutaway</span>
+        <span id="wall-height-val" style="color:var(--text);font-weight:600;">100%</span>
+      </div>
+      <input type="range" id="wall-height" min="35" max="100" value="100" />
+    </div>
+
+    <div>
+      <div class="section-title">3D Print Export</div>
+      <div class="export-stack">
+        <select id="print-scale" aria-label="3D Print Scale">
+          <option value="3.048">Scale 1:100 (116 × 182 mm)</option>
+          <option value="4.064">Scale 1:75 (154 × 243 mm)</option>
+          <option value="2.032">Scale 1:150 (77 × 122 mm)</option>
+          <option value="6.096">Scale 1:50 (232 × 365 mm)</option>
+        </select>
+        <button id="export-stl-struct">STL — Structure Only</button>
+        <button id="export-stl-full" class="primary">STL — Full Furnished</button>
+        <button id="export-obj">OBJ — Full Scene</button>
+      </div>
+    </div>
+
+    <div class="dims-badge" id="print-info">
+      <strong>Print Bed Size (1:100):</strong><br />
+      115.8 × 182.4 × 30.5 mm<br />
+      Watertight manifold boxes — ready for Bambu Studio, PrusaSlicer &amp; Cura.
+    </div>
+  </aside>
+
+  <div class="hint-bar">
+    Left-drag: Orbit • Right-drag: Pan • Scroll: Zoom • Press H: Hide/Show UI
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { STLExporter } from 'three/addons/exporters/STLExporter.js';
+    import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
+    import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+    // Dimensions in feet (X: width 0..38, Z: depth 0..59.8333, Y: height)
+    const PLOT_W = 38.0;
+    const PLOT_D = 59.8333;
+    const HOUSE_D = 47.8333;
+
+    const BASE_H = 1.0;
+    const PATIO_H = 0.85;
+    const WALL_H = 10.0;
+    const DOOR_H = 8.0;
+    const WIN_SILL = 3.5;
+    const WIN_HEAD = 8.0;
+    const VENT_SILL = 6.0;
+    const VENT_HEAD = 8.0;
+    const EXT_T = 0.75;
+
+    // Scene setup (clean neutral grey architectural studio)
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x26272b);
+
+    const groundPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(300, 300),
+      new THREE.ShadowMaterial({ opacity: 0.28 })
+    );
+    groundPlane.rotation.x = -Math.PI / 2;
+    groundPlane.position.set(PLOT_W / 2, -0.02, PLOT_D / 2);
+    groundPlane.receiveShadow = true;
+    scene.add(groundPlane);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 1.0, 400);
+    camera.position.set(19, 54, 82);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const labelRenderer = new CSS2DRenderer();
+    labelRenderer.setSize(window.innerWidth, window.innerHeight);
+    labelRenderer.domElement.style.position = 'fixed';
+    labelRenderer.domElement.style.top = '0';
+    labelRenderer.domElement.style.left = '0';
+    labelRenderer.domElement.style.pointerEvents = 'none';
+    container.appendChild(labelRenderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(PLOT_W / 2, 3, PLOT_D / 2);
+
+    // Lighting
+    const hemi = new THREE.HemisphereLight(0xfff8f0, 0x334155, 1.05);
+    scene.add(hemi);
+
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.55);
+    dirLight.position.set(42, 68, 52);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.left = -40;
+    dirLight.shadow.camera.right = 40;
+    dirLight.shadow.camera.top = 45;
+    dirLight.shadow.camera.bottom = -45;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.45);
+    fillLight.position.set(-30, 28, -20);
+    scene.add(fillLight);
+
+    // Procedural Textures
+    function makeCanvasTexture(drawFn, repeatX = 1, repeatY = 1) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      drawFn(ctx, 256, 256);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const woodTex = makeCanvasTexture((ctx, w, h) => {
+      ctx.fillStyle = '#b9834f';
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 8; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(120,68,28,0.16)' : 'rgba(255,220,180,0.10)';
+        ctx.fillRect(0, i * 32, w, 30);
+        ctx.fillStyle = 'rgba(60,30,10,0.28)';
+        ctx.fillRect(0, i * 32 + 30, w, 2);
+      }
+    }, 3, 3);
+
+    const marbleTex = makeCanvasTexture((ctx, w, h) => {
+      ctx.fillStyle = '#efe9dc';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(180,168,148,0.35)';
+      ctx.lineWidth = 2;
+      for (let x = 0; x <= w; x += 64) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y <= h; y += 64) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+    }, 5, 5);
+
+    const bathTileTex = makeCanvasTexture((ctx, w, h) => {
+      ctx.fillStyle = '#7ea3b8';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+      ctx.lineWidth = 2;
+      for (let x = 0; x <= w; x += 32) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y <= h; y += 32) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+    }, 2, 2);
+
+    const paverTex = makeCanvasTexture((ctx, w, h) => {
+      ctx.fillStyle = '#8d7b74';
+      ctx.fillRect(0, 0, w, h);
+      const colors = ['#b47b69', '#9b8e85', '#c5927c', '#7c7672'];
+      for (let y = 0; y < h; y += 32) {
+        for (let x = 0; x < w; x += 64) {
+          ctx.fillStyle = colors[((x / 64 + y / 32) | 0) % colors.length];
+          ctx.fillRect(x + 2 + ((y / 32) % 2) * 16, y + 2, 60, 28);
+        }
+      }
+    }, 6, 3);
+
+    // Materials
+    const matExtWall = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.78 });
+    const matIntWall = new THREE.MeshStandardMaterial({ color: 0xf1ede4, roughness: 0.85 });
+    const matSlab = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.9 });
+    const matWoodFloor = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.65, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const matMarble = new THREE.MeshStandardMaterial({ map: marbleTex, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const matBathFloor = new THREE.MeshStandardMaterial({ map: bathTileTex, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const matPaver = new THREE.MeshStandardMaterial({ map: paverTex, roughness: 0.85 });
+    const matWoodDark = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.6 });
+    const matWoodMed = new THREE.MeshStandardMaterial({ color: 0x8d5b34, roughness: 0.6 });
+    const matGlass = new THREE.MeshPhysicalMaterial({
+      color: 0xbae6fd, transparent: true, opacity: 0.45, roughness: 0.1, metalness: 0.1
+    });
+    const matFrame = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 });
+    const matPlant = new THREE.MeshStandardMaterial({ color: 0x3f8f47, roughness: 0.85 });
+    const matClay = new THREE.MeshStandardMaterial({ color: 0xe2dfd7, roughness: 0.65 });
+
+    // Groups
+    const rootGroup = new THREE.Group();
+    const structureGroup = new THREE.Group();
+    const wallCutawayGroup = new THREE.Group(); // Walls that scale with cutaway slider
+    const furnitureGroup = new THREE.Group();
+    const doorsGroup = new THREE.Group();
+    const labelsGroup = new THREE.Group();
+
+    structureGroup.add(wallCutawayGroup);
+    rootGroup.add(structureGroup);
+    rootGroup.add(furnitureGroup);
+    rootGroup.add(doorsGroup);
+    scene.add(rootGroup);
+    labelsGroup.visible = false;
+    scene.add(labelsGroup);
+
+    const originalMaterials = new Map();
+
+    // Helper: add axis-aligned box (x0..x1, y0..y1 in floorplan coords -> X, Z in Three.js; z0..z1 -> Y in Three.js)
+    function addBox(parent, x0, y0, z0, x1, y1, z1, mat) {
+      const w = x1 - x0;
+      const d = y1 - y0;
+      const h = z1 - z0;
+      if (w <= 0 || d <= 0 || h <= 0) return null;
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x0 + w / 2, z0 + h / 2, y0 + d / 2);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      originalMaterials.set(mesh, mat);
+      return mesh;
+    }
+
+    function addWallX(x0, x1, y0, y1, mat, openings = [], zBot = BASE_H, zTop = WALL_H) {
+      if (!openings.length) {
+        addBox(wallCutawayGroup, x0, y0, zBot, x1, y1, zTop, mat);
+        return;
+      }
+      const ops = [...openings].sort((a, b) => a[0] - b[0]);
+      let cx = x0;
+      for (const [ox0, ox1, oz0, oz1] of ops) {
+        const a = Math.max(cx, ox0);
+        const b = Math.min(x1, ox1);
+        if (a > cx) addBox(wallCutawayGroup, cx, y0, zBot, a, y1, zTop, mat);
+        if (b > a) {
+          if (oz0 > zBot) addBox(wallCutawayGroup, a, y0, zBot, b, y1, oz0, mat);
+          if (oz1 < zTop) addBox(wallCutawayGroup, a, y0, oz1, b, y1, zTop, mat);
+        }
+        cx = Math.max(cx, b);
+      }
+      if (cx < x1) addBox(wallCutawayGroup, cx, y0, zBot, x1, y1, zTop, mat);
+    }
+
+    function addWallY(x0, x1, y0, y1, mat, openings = [], zBot = BASE_H, zTop = WALL_H) {
+      if (!openings.length) {
+        addBox(wallCutawayGroup, x0, y0, zBot, x1, y1, zTop, mat);
+        return;
+      }
+      const ops = [...openings].sort((a, b) => a[0] - b[0]);
+      let cy = y0;
+      for (const [oy0, oy1, oz0, oz1] of ops) {
+        const a = Math.max(cy, oy0);
+        const b = Math.min(y1, oy1);
+        if (a > cy) addBox(wallCutawayGroup, x0, cy, zBot, x1, a, zTop, mat);
+        if (b > a) {
+          if (oz0 > zBot) addBox(wallCutawayGroup, x0, a, zBot, x1, b, oz0, mat);
+          if (oz1 < zTop) addBox(wallCutawayGroup, x0, a, oz1, x1, b, zTop, mat);
+        }
+        cy = Math.max(cy, b);
+      }
+      if (cy < y1) addBox(wallCutawayGroup, x0, cy, zBot, x1, y1, zTop, mat);
+    }
+
+    function addWindowX(x0, x1, y0, y1, z0, z1) {
+      const ym = (y0 + y1) / 2;
+      const ft = 0.35;
+      addBox(structureGroup, x0, ym - ft / 2, z0, x1, ym + ft / 2, z0 + 0.25, matFrame);
+      addBox(structureGroup, x0, ym - ft / 2, z1 - 0.25, x1, ym + ft / 2, z1, matFrame);
+      addBox(structureGroup, x0, ym - ft / 2, z0, x0 + 0.25, ym + ft / 2, z1, matFrame);
+      addBox(structureGroup, x1 - 0.25, ym - ft / 2, z0, x1, ym + ft / 2, z1, matFrame);
+      const xm = (x0 + x1) / 2;
+      addBox(structureGroup, xm - 0.15, ym - ft / 2, z0, xm + 0.15, ym + ft / 2, z1, matFrame);
+      addBox(doorsGroup, x0 + 0.25, ym - 0.06, z0 + 0.25, x1 - 0.25, ym + 0.06, z1 - 0.25, matGlass);
+    }
+
+    function addWindowY(x0, x1, y0, y1, z0, z1) {
+      const xm = (x0 + x1) / 2;
+      const ft = 0.35;
+      addBox(structureGroup, xm - ft / 2, y0, z0, xm + ft / 2, y1, z0 + 0.25, matFrame);
+      addBox(structureGroup, xm - ft / 2, y0, z1 - 0.25, xm + ft / 2, y1, z1, matFrame);
+      addBox(structureGroup, xm - ft / 2, y0, z0, xm + ft / 2, y0 + 0.25, z1, matFrame);
+      addBox(structureGroup, xm - ft / 2, y1 - 0.25, z0, xm + ft / 2, y1, z1, matFrame);
+      const ym = (y0 + y1) / 2;
+      addBox(structureGroup, xm - ft / 2, ym - 0.15, z0, xm + ft / 2, ym + 0.15, z1, matFrame);
+      addBox(doorsGroup, xm - 0.06, y0 + 0.25, z0 + 0.25, xm + 0.06, y1 - 0.25, z1 - 0.25, matGlass);
+    }
+
+    // 1. Base Slabs & Room Floor Overlays
+    addBox(structureGroup, 0, 0, 0, PLOT_W, HOUSE_D, BASE_H, matSlab);
+    addBox(structureGroup, 0, HOUSE_D, 0, PLOT_W, PLOT_D, PATIO_H, matPaver);
+    addBox(structureGroup, 15.5, HOUSE_D, PATIO_H, 22.5, HOUSE_D + 1.6, BASE_H, matSlab);
+
+    // Visual floor finishes (non-overlapping overlays cleanly above BASE_H)
+    function addFloor(x0, y0, x1, y1, mat) {
+      addBox(doorsGroup, x0, y0, BASE_H + 0.02, x1, y1, BASE_H + 0.06, mat);
+    }
+    addFloor(0.75, 0.75, 13.75, 11.75, matWoodFloor);   // Bed 3
+    addFloor(24.25, 0.75, 37.25, 11.75, matWoodFloor);  // Bed 4
+    addFloor(0.75, 36.08, 13.75, 47.08, matWoodFloor);  // Bed 1
+    addFloor(24.25, 35.58, 37.25, 47.08, matWoodFloor); // Bed 2
+    addFloor(26.75, 28.25, 37.25, 35.58, matWoodFloor); // Study Nook
+    addFloor(14.25, 0.75, 23.75, 7.83, matBathFloor);   // Att Toilets
+    addFloor(25.75, 12.25, 30.25, 18.75, matBathFloor); // Common Toilet
+
+    // Marble / Tile areas (split cleanly with zero overlap)
+    addFloor(7.25, 12.25, 25.25, 28.25, matMarble);     // Living / Dining Hall
+    addFloor(7.25, 28.25, 13.75, 35.58, matMarble);     // Hallway left
+    addFloor(14.25, 28.25, 23.75, 47.08, matMarble);    // Staircase & Entrance Foyer
+    addFloor(23.75, 28.25, 26.25, 35.58, matMarble);    // Hallway right
+    addFloor(0.75, 12.25, 6.75, 22.5, matMarble);      // Puja Room + prayer alcove
+    addFloor(0.75, 23.0, 6.75, 35.58, matMarble);       // Kitchen 2 (flush between Puja & Bed 1)
+    addFloor(25.75, 19.25, 37.25, 27.75, matMarble);    // Kitchen 1
+    addFloor(30.75, 12.25, 37.25, 18.25, matMarble);    // Utility
+
+    // 2. Exterior Walls
+    const backOps = [
+      [4.5, 9.5, WIN_SILL, WIN_HEAD],
+      [15.5, 17.5, VENT_SILL, VENT_HEAD],
+      [20.5, 22.5, VENT_SILL, VENT_HEAD],
+      [28.5, 33.5, WIN_SILL, WIN_HEAD],
+    ];
+    addWallX(0, PLOT_W, 0, EXT_T, matExtWall, backOps);
+    backOps.forEach(([a, b, z0, z1]) => addWindowX(a, b, 0, EXT_T, z0, z1));
+
+    const leftOps = [
+      [3.75, 8.75, WIN_SILL, WIN_HEAD],
+      [28.5, 33.0, WIN_SILL, WIN_HEAD],
+      [39.0, 44.0, WIN_SILL, WIN_HEAD],
+    ];
+    addWallY(0, EXT_T, EXT_T, HOUSE_D - EXT_T, matExtWall, leftOps);
+    leftOps.forEach(([a, b, z0, z1]) => addWindowY(0, EXT_T, a, b, z0, z1));
+
+    const rightOps = [
+      [3.75, 8.75, WIN_SILL, WIN_HEAD],
+      [14.0, 16.5, VENT_SILL, VENT_HEAD],
+      [21.5, 25.5, WIN_SILL, WIN_HEAD],
+      [39.0, 44.0, WIN_SILL, WIN_HEAD],
+    ];
+    addWallY(PLOT_W - EXT_T, PLOT_W, EXT_T, HOUSE_D - EXT_T, matExtWall, rightOps);
+    rightOps.forEach(([a, b, z0, z1]) => addWindowY(PLOT_W - EXT_T, PLOT_W, a, b, z0, z1));
+
+    const frontOps = [
+      [4.5, 10.0, WIN_SILL, WIN_HEAD],
+      [16.5, 21.5, BASE_H, DOOR_H],
+      [28.0, 33.5, WIN_SILL, WIN_HEAD],
+    ];
+    addWallX(0, PLOT_W, HOUSE_D - EXT_T, HOUSE_D, matExtWall, frontOps);
+    addWindowX(4.5, 10.0, HOUSE_D - EXT_T, HOUSE_D, WIN_SILL, WIN_HEAD);
+    addWindowX(28.0, 33.5, HOUSE_D - EXT_T, HOUSE_D, WIN_SILL, WIN_HEAD);
+
+    // Double Front Entrance Doors (partially open!)
+    addBox(doorsGroup, 16.5, HOUSE_D - 2.3, BASE_H, 16.75, HOUSE_D - 0.1, DOOR_H, matWoodDark);
+    addBox(doorsGroup, 21.25, HOUSE_D - 2.3, BASE_H, 21.5, HOUSE_D - 0.1, DOOR_H, matWoodDark);
+
+    // Interior Door Leaves (open into rooms so every doorway is clearly visible)
+    addBox(doorsGroup, 11.25, 9.4, BASE_H, 11.45, 11.75, DOOR_H, matWoodDark);   // Bed 3 D2
+    addBox(doorsGroup, 26.55, 9.4, BASE_H, 26.75, 11.75, DOOR_H, matWoodDark);   // Bed 4 D1
+    addBox(doorsGroup, 14.75, 5.5, BASE_H, 14.95, 7.83, DOOR_H, matWoodDark);    // Att Toilet 1 D3
+    addBox(doorsGroup, 23.05, 5.5, BASE_H, 23.25, 7.83, DOOR_H, matWoodDark);    // Att Toilet 2 D3
+    addBox(doorsGroup, 25.75, 12.6, BASE_H, 28.1, 12.8, DOOR_H, matWoodDark);    // Common Toilet D3
+    addBox(doorsGroup, 31.25, 15.9, BASE_H, 31.45, 18.25, DOOR_H, matWoodDark);  // Utility D3
+    addBox(doorsGroup, 4.4, 32.5, BASE_H, 6.75, 32.7, DOOR_H, matWoodDark);       // Kitchen 2 D2 (on right wall, opening inward)
+    addBox(doorsGroup, 11.0, 36.08, BASE_H, 11.2, 38.5, DOOR_H, matWoodDark);    // Bed 1 D1
+    addBox(doorsGroup, 24.25, 36.5, BASE_H, 26.8, 36.7, DOOR_H, matWoodDark);    // Bed 2 D1
+
+    // 3. Interior Walls
+    addWallY(13.75, 14.25, EXT_T, 8.33, matIntWall);  // Open vestibule y=8.33..11.75
+    addWallY(18.75, 19.25, EXT_T, 11.75, matIntWall);
+    addWallY(23.75, 24.25, EXT_T, 8.33, matIntWall);  // Open vestibule y=8.33..11.75
+
+    addWallX(14.25, 18.75, 7.83, 8.33, matIntWall, [[14.75, 17.25, BASE_H, DOOR_H]]);
+    addWallX(19.25, 23.75, 7.83, 8.33, matIntWall, [[20.75, 23.25, BASE_H, DOOR_H]]);
+
+    addWallX(EXT_T, PLOT_W - EXT_T, 11.75, 12.25, matIntWall, [
+      [11.25, 13.75, BASE_H, DOOR_H],  // Bed 3 D2
+      [19.25, 23.75, BASE_H, WALL_H],  // Open right vestibule to Living Hall
+      [24.25, 26.75, BASE_H, DOOR_H],  // Bed 4 D1
+    ]);
+    addWallY(14.25, 14.75, 12.25, 14.0, matIntWall);
+
+    // Puja & Kitchen 2 (flush against each other, no empty gap)
+    addWallyPuja();
+    function addWallyPuja() {
+      addWallY(6.75, 7.25, 12.25, 23.0, matIntWall, [[16.0, 22.0, BASE_H, DOOR_H + 0.5]]);
+      addWallX(EXT_T, 6.75, 22.5, 23.0, matIntWall);
+      addWallY(6.75, 7.25, 23.0, 35.58, matIntWall, [[32.5, 35.0, BASE_H, DOOR_H]]);
+    }
+
+    // Right Wing
+    addWallY(25.25, 25.75, 12.25, 19.25, matIntWall, [[12.6, 15.1, BASE_H, DOOR_H]]);
+    addWallY(30.25, 30.75, 12.25, 18.75, matIntWall);
+    addWallX(25.75, 30.75, 18.75, 19.25, matIntWall);
+    addWallX(30.75, PLOT_W - EXT_T, 18.25, 18.75, matIntWall, [[31.25, 33.75, BASE_H, DOOR_H]]);
+    addWallY(25.25, 25.75, 19.25, 28.25, matIntWall, [[22.5, 27.5, BASE_H, DOOR_H + 0.5]]);
+    addWallX(25.75, PLOT_W - EXT_T, 27.75, 28.25, matIntWall);
+
+    // Front Row
+    addWallX(EXT_T, 13.75, 35.58, 36.08, matIntWall, [[11.0, 13.6, BASE_H, DOOR_H]]);
+    addWallY(13.75, 14.25, 30.08, HOUSE_D - EXT_T, matIntWall);
+    addWallX(14.25, 20.25, 40.58, 41.08, matIntWall);
+
+    // Staircase steps
+    const nSteps = 8;
+    for (let i = 0; i < nSteps; i++) {
+      const sy1 = 40.58 - i * (7.0 / nSteps);
+      const sy0 = sy1 - (7.0 / nSteps);
+      const sz1 = BASE_H + (i + 1) * (4.5 / nSteps);
+      addBox(structureGroup, 17.25, sy0, BASE_H, 20.25, sy1, sz1, matWoodMed);
+    }
+    addBox(structureGroup, 14.25, 30.08, BASE_H, 20.25, 33.58, BASE_H + 4.5, matWoodMed);
+    for (let i = 0; i < nSteps; i++) {
+      const sy0 = 33.58 + i * (7.0 / nSteps);
+      const sy1 = sy0 + (7.0 / nSteps);
+      const sz1 = BASE_H + 4.5 + (i + 1) * (4.5 / nSteps);
+      addBox(structureGroup, 14.25, sy0, BASE_H, 17.25, sy1, sz1, matWoodMed);
+    }
+
+    // Bedroom 2 + Study Nook
+    addWallY(23.75, 24.25, 35.58, HOUSE_D - EXT_T, matIntWall, [[36.5, 39.2, BASE_H, DOOR_H]]);
+    addWallY(26.25, 26.75, 28.25, 36.08, matIntWall);
+    addWallX(24.25, 26.25, 35.58, 36.08, matIntWall);
+
+    // Front Boundary Walls & Planters
+    const WALL_LOW_H = PATIO_H + 2.2;
+    addBox(structureGroup, 0, HOUSE_D, PATIO_H, 0.6, PLOT_D, WALL_LOW_H, matIntWall);
+    addBox(structureGroup, PLOT_W - 0.6, HOUSE_D, PATIO_H, PLOT_W, PLOT_D, WALL_LOW_H, matIntWall);
+    addBox(structureGroup, 0, PLOT_D - 0.6, PATIO_H, 13.5, PLOT_D, WALL_LOW_H, matIntWall);
+    addBox(structureGroup, 24.0, PLOT_D - 0.6, PATIO_H, PLOT_W, PLOT_D, WALL_LOW_H, matIntWall);
+    addBox(structureGroup, 0.6, HOUSE_D, PATIO_H, 2.2, PLOT_D - 0.6, PATIO_H + 0.8, matSlab);
+
+    // 4. Furniture & Car
+    const matBedTeal = new THREE.MeshStandardMaterial({ color: 0x67a4b5, roughness: 0.85 });
+    const matBedGold = new THREE.MeshStandardMaterial({ color: 0xd4a359, roughness: 0.85 });
+    const matBedRed = new THREE.MeshStandardMaterial({ color: 0xc2635b, roughness: 0.85 });
+    const matWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 });
+    const matSofa = new THREE.MeshStandardMaterial({ color: 0xe6dcc8, roughness: 0.9 });
+    const matCounter = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 });
+    const matGold = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.4, metalness: 0.3 });
+
+    function addBed(x0, y0, x1, y1, headSide, blanketMat) {
+      addBox(furnitureGroup, x0, y0, BASE_H, x1, y1, BASE_H + 1.5, matWhite);
+      if (headSide === 'left') {
+        addBox(furnitureGroup, x0, y0, BASE_H + 1.5, x0 + 0.4, y1, BASE_H + 3.2, matWoodDark);
+        addBox(furnitureGroup, x0 + 2.2, y0 + 0.1, BASE_H + 1.5, x1 - 0.1, y1 - 0.1, BASE_H + 1.75, blanketMat);
+      } else {
+        addBox(furnitureGroup, x1 - 0.4, y0, BASE_H + 1.5, x1, y1, BASE_H + 3.2, matWoodDark);
+        addBox(furnitureGroup, x0 + 0.1, y0 + 0.1, BASE_H + 1.5, x1 - 2.2, y1 - 0.1, BASE_H + 1.75, blanketMat);
+      }
+    }
+
+    // Bedrooms
+    addBed(1.0, 3.0, 7.2, 8.5, 'left', matBedTeal);
+    addBox(furnitureGroup, 11.6, 1.2, BASE_H, 13.5, 5.2, BASE_H + 2.5, matWoodMed);
+
+    addBed(30.8, 3.0, 37.0, 8.5, 'right', matBedTeal);
+    addBox(furnitureGroup, 24.5, 1.0, BASE_H, 26.5, 6.0, BASE_H + 6.5, matWoodDark);
+
+    addBed(1.0, 39.0, 7.2, 44.5, 'left', matBedTeal);
+    addBox(furnitureGroup, 1.0, 36.2, BASE_H, 9.5, 38.2, BASE_H + 6.5, matWoodDark);
+    addBox(furnitureGroup, 11.5, 42.5, BASE_H, 13.5, 46.8, BASE_H + 2.5, matWoodMed);
+
+    addBed(30.8, 39.0, 37.0, 44.5, 'right', matBedRed);
+    addBox(furnitureGroup, 24.5, 41.0, BASE_H, 26.5, 46.8, BASE_H + 6.5, matWoodDark);
+    addBox(furnitureGroup, 27.0, 28.5, BASE_H, 35.0, 30.6, BASE_H + 2.5, matWoodMed);
+
+    // Toilets & Sinks
+    addBox(furnitureGroup, 16.8, 4.2, BASE_H, 18.6, 5.8, BASE_H + 1.5, matWhite);
+    addBox(furnitureGroup, 16.8, 6.2, BASE_H, 18.6, 7.5, BASE_H + 2.7, matWhite);
+    addBox(furnitureGroup, 19.4, 4.2, BASE_H, 21.2, 5.8, BASE_H + 1.5, matWhite);
+    addBox(furnitureGroup, 19.4, 6.2, BASE_H, 21.2, 7.5, BASE_H + 2.7, matWhite);
+    addBox(furnitureGroup, 28.0, 15.8, BASE_H, 30.0, 17.5, BASE_H + 1.5, matWhite);
+    addBox(furnitureGroup, 26.0, 17.0, BASE_H, 27.6, 18.5, BASE_H + 2.7, matWhite);
+
+    // Center Hall Wardrobe (left half only) & Puja Altar
+    addBox(furnitureGroup, 14.8, 12.3, BASE_H, 18.7, 13.8, BASE_H + 6.5, matWoodDark);
+    addBox(furnitureGroup, 1.2, 12.6, BASE_H, 6.2, 15.2, BASE_H + 3.5, matGold);
+
+    // Kitchens & Utility
+    addBox(furnitureGroup, 0.8, 23.2, BASE_H, 2.55, 35.0, BASE_H + 2.8, matCounter);
+    addBox(furnitureGroup, 2.55, 23.2, BASE_H, 5.8, 25.0, BASE_H + 2.8, matCounter);
+    addBox(furnitureGroup, 31.0, 12.4, BASE_H, 37.0, 14.4, BASE_H + 2.8, matCounter);
+    addBox(furnitureGroup, 34.8, 19.0, BASE_H, 37.1, 27.6, BASE_H + 2.8, matCounter);
+    addBox(furnitureGroup, 28.0, 25.4, BASE_H, 34.8, 27.6, BASE_H + 2.8, matCounter);
+    addBox(furnitureGroup, 26.0, 19.0, BASE_H, 31.5, 21.2, BASE_H + 2.8, matCounter);
+
+    // Living / Dining
+    addBox(furnitureGroup, 10.5, 19.0, BASE_H, 15.0, 21.4, BASE_H + 2.3, matSofa);
+    addBox(furnitureGroup, 14.5, 21.6, BASE_H, 17.0, 26.8, BASE_H + 2.3, matSofa);
+    addBox(furnitureGroup, 10.5, 27.0, BASE_H, 15.0, 29.4, BASE_H + 2.3, matSofa);
+    addBox(furnitureGroup, 11.6, 22.8, BASE_H, 13.6, 25.6, BASE_H + 1.3, matWoodDark);
+
+    addBox(furnitureGroup, 19.8, 21.0, BASE_H, 23.2, 27.4, BASE_H + 2.5, matWoodMed);
+    [22.0, 24.2, 26.4].forEach((cy) => {
+      addBox(furnitureGroup, 18.6, cy - 0.6, BASE_H, 19.6, cy + 0.6, BASE_H + 1.8, matBedTeal);
+      addBox(furnitureGroup, 23.4, cy - 0.6, BASE_H, 24.4, cy + 0.6, BASE_H + 1.8, matBedGold);
+    });
+
+    // Planter bushes
+    [49.5, 52.5, 55.5, 58.2].forEach((py) => {
+      addBox(furnitureGroup, 0.8, py, PATIO_H + 0.8, 2.0, py + 1.3, PATIO_H + 2.0, matPlant);
+    });
+
+    // 5. Room Labels
+    const roomSpecs = [
+      ['BEDROOM 3', '13\'-0" × 11\'-0"', 7.2, 6.2],
+      ['ATT. TOILET', '4\'-6" × 7\'-1"', 16.5, 4.5],
+      ['ATT. TOILET', '4\'-6" × 7\'-1"', 21.5, 4.5],
+      ['BEDROOM 4', '13\'-0" × 11\'-0"', 30.8, 6.2],
+      ['PUJA ROOM', '4\'-6" × 5\'-0"', 4.0, 17.5],
+      ['COMMON TOILET', '4\'-6" × 6\'-6"', 28.0, 15.5],
+      ['UTILITY', '5\'-0" × 6\'-0"', 34.0, 15.5],
+      ['KITCHEN 2', '6\'-6" × 9\'-0"', 3.8, 29.5],
+      ['KITCHEN 1', '11\'-0" × 9\'-0"', 31.5, 23.2],
+      ['LIVING / DINING HALL', '22\'-0" × 18\'-0"', 17.5, 24.2],
+      ['STAIRCASE', '6\'-0" × 11\'-0"', 17.2, 35.5],
+      ['BEDROOM 1', '13\'-0" × 11\'-0"', 7.2, 41.5],
+      ['ENTRANCE FOYER', '10\'-0" × 6\'-0"', 19.0, 44.0],
+      ['BEDROOM 2', '13\'-0" × 11\'-0"', 30.8, 41.5],
+      ['PARKING', '15\'-0" × 12\'-0"', 29.0, 54.0],
+    ];
+
+    roomSpecs.forEach(([title, dims, rx, ry]) => {
+      const div = document.createElement('div');
+      div.className = 'room-label';
+      div.innerHTML = `${title}<span>${dims}</span>`;
+      const obj = new CSS2DObject(div);
+      obj.position.set(rx, WALL_H + 0.8, ry);
+      labelsGroup.add(obj);
+    });
+
+    // UI Bindings
+    const toggleUiBtn = document.getElementById('toggle-ui-btn');
+    function toggleUI() {
+      const hidden = document.body.classList.toggle('ui-hidden');
+      toggleUiBtn.textContent = hidden ? 'Show UI (H)' : 'Hide UI (H)';
+    }
+    toggleUiBtn.onclick = toggleUI;
+    window.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'h' && document.activeElement.tagName !== 'INPUT') {
+        toggleUI();
+      }
+    });
+
+    function setCamera(pos, target) {
+      camera.position.set(...pos);
+      controls.target.set(...target);
+      controls.update();
+    }
+
+    document.getElementById('view-iso').onclick = () => setCamera([19, 54, 82], [19, 3, 30]);
+    document.getElementById('view-top').onclick = () => setCamera([19, 85, 30.01], [19, 0, 30]);
+    document.getElementById('view-front').onclick = () => setCamera([19, 18, 92], [19, 5, 35]);
+    document.getElementById('view-living').onclick = () => setCamera([18, 22, 38], [17, 3, 22]);
+
+    document.getElementById('toggle-furniture').onchange = (e) => {
+      furnitureGroup.visible = e.target.checked;
+    };
+    document.getElementById('toggle-doors').onchange = (e) => {
+      doorsGroup.visible = e.target.checked;
+    };
+    document.getElementById('toggle-labels').onchange = (e) => {
+      labelsGroup.visible = e.target.checked;
+    };
+    document.getElementById('toggle-print-preview').onchange = (e) => {
+      const clayMode = e.target.checked;
+      rootGroup.traverse((child) => {
+        if (child.isMesh && originalMaterials.has(child)) {
+          child.material = clayMode ? matClay : originalMaterials.get(child);
+        }
+      });
+    };
+
+    document.getElementById('wall-height').oninput = (e) => {
+      const pct = Number(e.target.value);
+      document.getElementById('wall-height-val').textContent = `${pct}%`;
+      const scaleY = pct / 100;
+      wallCutawayGroup.scale.y = scaleY;
+      wallCutawayGroup.position.y = BASE_H * (1 - scaleY);
+    };
+
+    const scaleSelect = document.getElementById('print-scale');
+    const printInfo = document.getElementById('print-info');
+    scaleSelect.onchange = () => {
+      const s = Number(scaleSelect.value);
+      const wMm = (PLOT_W * s).toFixed(1);
+      const dMm = (PLOT_D * s).toFixed(1);
+      const hMm = (WALL_H * s).toFixed(1);
+      printInfo.innerHTML = `<strong>Print Bed Size:</strong><br/>${wMm} × ${dMm} × ${hMm} mm<br/>Watertight manifold boxes — ready for Bambu Studio, PrusaSlicer &amp; Cura.`;
+    };
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportSTL(includeFurniture, filename) {
+      const s = Number(scaleSelect.value);
+      const exportGroup = new THREE.Group();
+      const sClone = structureGroup.clone();
+      exportGroup.add(sClone);
+      if (includeFurniture) {
+        exportGroup.add(furnitureGroup.clone());
+      }
+      // Rotate from Three.js Y-up to Z-up for 3D slicers and scale to mm
+      exportGroup.rotation.x = Math.PI / 2;
+      exportGroup.scale.set(s, s, s);
+      exportGroup.updateMatrixWorld(true);
+
+      const exporter = new STLExporter();
+      const buffer = exporter.parse(exportGroup, { binary: true });
+      downloadBlob(new Blob([buffer], { type: 'application/octet-stream' }), filename);
+    }
+
+    document.getElementById('export-stl-struct').onclick = () => exportSTL(false, 'house_structure.stl');
+    document.getElementById('export-stl-full').onclick = () => exportSTL(true, 'house_furnished.stl');
+
+    document.getElementById('export-obj').onclick = () => {
+      const s = Number(scaleSelect.value);
+      const exportGroup = rootGroup.clone();
+      exportGroup.scale.set(s, s, s);
+      exportGroup.updateMatrixWorld(true);
+      const exporter = new OBJExporter();
+      const text = exporter.parse(exportGroup);
+      downloadBlob(new Blob([text], { type: 'text/plain' }), 'house_model.obj');
+    };
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      labelRenderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+      labelRenderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
