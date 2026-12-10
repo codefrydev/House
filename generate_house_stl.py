@@ -309,6 +309,191 @@ def build_structure(b: STLBuilder):
     b.add_box(0.6, HOUSE_D, PATIO_H, 2.2, PLOT_D - 0.6, PATIO_H + 0.8)
 
 
+def build_roof(b: STLBuilder):
+    """
+    Removable architectural roof slab with eave overhang, underside alignment rim,
+    stairwell opening, and rooftop stair room (mumty) with terrace door.
+    """
+    eave = 0.6
+    slab_t = 0.9
+    lip_h = 0.55
+    lip_t = 0.45
+    clearance = 0.15  # ~0.46 mm print clearance inside exterior walls
+
+    # Stairwell opening bounds (matches STAIRCASE 6'-0" x 11'-0")
+    sx0, sy0, sx1, sy1 = 14.25, 30.08, 20.25, 41.08
+    z_top = lip_h + slab_t
+
+    # Main roof slab split around the stairwell opening (with eave overhang)
+    b.add_box(-eave, -eave, lip_h, PLOT_W + eave, sy0, z_top)               # Back section
+    b.add_box(-eave, sy1, lip_h, PLOT_W + eave, HOUSE_D + eave, z_top)      # Front section
+    b.add_box(-eave, sy0, lip_h, sx0, sy1, z_top)                           # Left of stairwell
+    b.add_box(sx1, sy0, lip_h, PLOT_W + eave, sy1, z_top)                   # Right of stairwell
+
+    # 4 corner L-shaped alignment lugs on underside (avoids all interior T-junction walls,
+    # and allows stacking a future 2nd floor with the exact same corner lugs)
+    ix0 = EXT_T + clearance
+    iy0 = EXT_T + clearance
+    ix1 = PLOT_W - EXT_T - clearance
+    iy1 = HOUSE_D - EXT_T - clearance
+    lug_len = 2.5
+    # Back-left corner
+    b.add_box(ix0, iy0, 0.0, ix0 + lug_len, iy0 + lip_t, lip_h)
+    b.add_box(ix0, iy0 + lip_t, 0.0, ix0 + lip_t, iy0 + lug_len, lip_h)
+    # Back-right corner
+    b.add_box(ix1 - lug_len, iy0, 0.0, ix1, iy0 + lip_t, lip_h)
+    b.add_box(ix1 - lip_t, iy0 + lip_t, 0.0, ix1, iy0 + lug_len, lip_h)
+    # Front-left corner
+    b.add_box(ix0, iy1 - lip_t, 0.0, ix0 + lug_len, iy1, lip_h)
+    b.add_box(ix0, iy1 - lug_len, 0.0, ix0 + lip_t, iy1 - lip_t, lip_h)
+    # Front-right corner
+    b.add_box(ix1 - lug_len, iy1 - lip_t, 0.0, ix1, iy1, lip_h)
+    b.add_box(ix1 - lip_t, iy1 - lug_len, 0.0, ix1, iy1 - lip_t, lip_h)
+
+
+def build_stair_house(b: STLBuilder):
+    """
+    Separate, reusable Stair House (Mumty) module.
+    Snaps onto the 6'-0" x 11'-0" stairwell opening on Floor 1's roof today,
+    and lifts off to snap onto Floor 2's roof when you construct the Second Floor.
+    """
+    sx0, sy0, sx1, sy1 = 14.25, 30.08, 20.25, 41.08
+    lip_h = 0.50
+    lip_t = 0.35
+    clr = 0.15  # ~0.46 mm print clearance inside stairwell opening
+
+    mx0, my0, mx1, my1 = sx0 - 0.5, sy0 - 0.5, sx1 + 0.5, sy1 + 0.5
+    mumty_h = lip_h + 7.5
+    mumty_door_h = lip_h + 6.5
+
+    # Underside 4-corner alignment lugs (fit inside stairwell opening 14.25..20.25 x 30.08..41.08)
+    ux0, uy0, ux1, uy1 = sx0 + clr, sy0 + clr, sx1 - clr, sy1 - clr
+    lug = 1.4
+    b.add_box(ux0, uy0, 0.0, ux0 + lug, uy0 + lip_t, lip_h)
+    b.add_box(ux0, uy0 + lip_t, 0.0, ux0 + lip_t, uy0 + lug, lip_h)
+    b.add_box(ux1 - lug, uy0, 0.0, ux1, uy0 + lip_t, lip_h)
+    b.add_box(ux1 - lip_t, uy0 + lip_t, 0.0, ux1, uy0 + lug, lip_h)
+    b.add_box(ux0, uy1 - lip_t, 0.0, ux0 + lug, uy1, lip_h)
+    b.add_box(ux0, uy1 - lug, 0.0, ux0 + lip_t, uy1 - lip_t, lip_h)
+    b.add_box(ux1 - lug, uy1 - lip_t, 0.0, ux1, uy1, lip_h)
+    b.add_box(ux1 - lip_t, uy1 - lug, 0.0, ux1, uy1 - lip_t, lip_h)
+
+    # Mumty walls + front terrace door
+    b.add_wall_x(mx0, mx1, my0, my0 + 0.5, z_bot=lip_h, z_top=mumty_h)
+    b.add_wall_y(mx0, mx0 + 0.5, my0 + 0.5, my1 - 0.5, z_bot=lip_h, z_top=mumty_h)
+    b.add_wall_y(mx1 - 0.5, mx1, my0 + 0.5, my1 - 0.5, z_bot=lip_h, z_top=mumty_h)
+    b.add_wall_x(mx0, mx1, my1 - 0.5, my1, [(14.5, 17.5, lip_h, mumty_door_h)], z_bot=lip_h, z_top=mumty_h)
+    # Mumty roof cap
+    b.add_box(mx0 - 0.4, my0 - 0.4, mumty_h, mx1 + 0.4, my1 + 0.4, mumty_h + 0.6)
+
+
+def build_floor2(b: STLBuilder):
+    """
+    Stackable Second Floor module (sits on Ground Floor walls, accepts house_roof.stl on top).
+    Includes underside 4-corner alignment lugs, stairwell opening, upper bedrooms, lounge,
+    staircase continuing to roof, and recessed front balcony over the entrance foyer.
+    """
+    slab_t = 0.9
+    lip_h = 0.55
+    lip_t = 0.45
+    clearance = 0.15
+    f2_wall_h = slab_t + 9.0  # 9.9 ft total module height above ground floor walls
+    f2_door_h = slab_t + 7.0
+    f2_win_sill = slab_t + 2.5
+    f2_win_head = slab_t + 7.0
+    f2_vent_sill = slab_t + 5.0
+    f2_vent_head = slab_t + 7.0
+
+    sx0, sy0, sx1, sy1 = 14.25, 30.08, 20.25, 41.08
+
+    # Floor 2 slab split around stairwell opening (flush 38'-0" x 47'-10" footprint, zero overhang)
+    b.add_box(0.0, 0.0, 0.0, PLOT_W, sy0, slab_t)
+    b.add_box(0.0, sy1, 0.0, PLOT_W, HOUSE_D, slab_t)
+    b.add_box(0.0, sy0, 0.0, sx0, sy1, slab_t)
+    b.add_box(sx1, sy0, 0.0, PLOT_W, sy1, slab_t)
+
+    # 4 corner L-shaped alignment lugs on underside (-lip_h .. 0.0)
+    ix0, iy0 = EXT_T + clearance, EXT_T + clearance
+    ix1, iy1 = PLOT_W - EXT_T - clearance, HOUSE_D - EXT_T - clearance
+    lug_len = 2.5
+    b.add_box(ix0, iy0, -lip_h, ix0 + lug_len, iy0 + lip_t, 0.0)
+    b.add_box(ix0, iy0 + lip_t, -lip_h, ix0 + lip_t, iy0 + lug_len, 0.0)
+    b.add_box(ix1 - lug_len, iy0, -lip_h, ix1, iy0 + lip_t, 0.0)
+    b.add_box(ix1 - lip_t, iy0 + lip_t, -lip_h, ix1, iy0 + lug_len, 0.0)
+    b.add_box(ix0, iy1 - lip_t, -lip_h, ix0 + lug_len, iy1, 0.0)
+    b.add_box(ix0, iy1 - lug_len, -lip_h, ix0 + lip_t, iy1 - lip_t, 0.0)
+    b.add_box(ix1 - lug_len, iy1 - lip_t, -lip_h, ix1, iy1, 0.0)
+    b.add_box(ix1 - lip_t, iy1 - lug_len, -lip_h, ix1, iy1 - lip_t, 0.0)
+
+    # Exterior walls
+    back_ops = [
+        (4.5, 9.5, f2_win_sill, f2_win_head),
+        (15.5, 17.5, f2_vent_sill, f2_vent_head),
+        (20.5, 22.5, f2_vent_sill, f2_vent_head),
+        (28.5, 33.5, f2_win_sill, f2_win_head),
+    ]
+    b.add_wall_x(0.0, PLOT_W, 0.0, EXT_T, back_ops, z_bot=slab_t, z_top=f2_wall_h)
+    for ox0, ox1, oz0, oz1 in back_ops:
+        b.add_window_frame_x(ox0, ox1, 0.0, EXT_T, oz0, oz1)
+
+    left_ops = [
+        (3.75, 8.75, f2_win_sill, f2_win_head),
+        (18.0, 24.0, f2_win_sill, f2_win_head),
+        (39.0, 44.0, f2_win_sill, f2_win_head),
+    ]
+    b.add_wall_y(0.0, EXT_T, EXT_T, HOUSE_D - EXT_T, left_ops, z_bot=slab_t, z_top=f2_wall_h)
+    for oy0, oy1, oz0, oz1 in left_ops:
+        b.add_window_frame_y(0.0, EXT_T, oy0, oy1, oz0, oz1)
+
+    right_ops = [
+        (3.75, 8.75, f2_win_sill, f2_win_head),
+        (18.0, 24.0, f2_win_sill, f2_win_head),
+        (39.0, 44.0, f2_win_sill, f2_win_head),
+    ]
+    b.add_wall_y(PLOT_W - EXT_T, PLOT_W, EXT_T, HOUSE_D - EXT_T, right_ops, z_bot=slab_t, z_top=f2_wall_h)
+    for oy0, oy1, oz0, oz1 in right_ops:
+        b.add_window_frame_y(PLOT_W - EXT_T, PLOT_W, oy0, oy1, oz0, oz1)
+
+    # Front wall (with open recessed balcony parapet at x = 14.25..23.75)
+    b.add_wall_x(0.0, 14.25, HOUSE_D - EXT_T, HOUSE_D, [(4.5, 10.0, f2_win_sill, f2_win_head)], z_bot=slab_t, z_top=f2_wall_h)
+    b.add_window_frame_x(4.5, 10.0, HOUSE_D - EXT_T, HOUSE_D, f2_win_sill, f2_win_head)
+    b.add_wall_x(14.25, 23.75, HOUSE_D - EXT_T, HOUSE_D, z_bot=slab_t, z_top=slab_t + 3.2)  # Balcony parapet
+    b.add_wall_x(23.75, PLOT_W, HOUSE_D - EXT_T, HOUSE_D, [(28.0, 33.5, f2_win_sill, f2_win_head)], z_bot=slab_t, z_top=f2_wall_h)
+    b.add_window_frame_x(28.0, 33.5, HOUSE_D - EXT_T, HOUSE_D, f2_win_sill, f2_win_head)
+
+    # Back Row Interior Walls (Bed 5, Att Toilets, Bed 6)
+    b.add_wall_y(13.75, 14.25, EXT_T, 8.33, z_bot=slab_t, z_top=f2_wall_h)
+    b.add_wall_y(18.75, 19.25, EXT_T, 11.75, z_bot=slab_t, z_top=f2_wall_h)
+    b.add_wall_y(23.75, 24.25, EXT_T, 8.33, z_bot=slab_t, z_top=f2_wall_h)
+    b.add_wall_x(14.25, 18.75, 7.83, 8.33, [(14.75, 17.25, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)
+    b.add_wall_x(19.25, 23.75, 7.83, 8.33, [(20.75, 23.25, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)
+    b.add_wall_x(EXT_T, PLOT_W - EXT_T, 11.75, 12.25, [
+        (11.25, 13.75, slab_t, f2_door_h),
+        (19.25, 23.75, slab_t, f2_wall_h),
+        (24.25, 26.75, slab_t, f2_door_h),
+    ], z_bot=slab_t, z_top=f2_wall_h)
+
+    # Front Row Interior Walls (Bed 7, Balcony, Study/Guest)
+    b.add_wall_x(EXT_T, 13.75, 35.58, 36.08, [(11.0, 13.6, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)
+    b.add_wall_y(13.75, 14.25, 30.08, HOUSE_D - EXT_T, z_bot=slab_t, z_top=f2_wall_h)
+    b.add_wall_x(14.25, 20.25, 40.58, 41.08, [(14.5, 17.5, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)  # Balcony door
+    b.add_wall_y(23.75, 24.25, 35.58, HOUSE_D - EXT_T, [(36.5, 39.2, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)
+
+    # Staircase continuing up to Roof
+    n_steps = 8
+    for i in range(n_steps):
+        sy1 = 40.58 - i * (7.0 / n_steps)
+        sy0 = sy1 - (7.0 / n_steps)
+        sz1 = slab_t + (i + 1) * (4.5 / n_steps)
+        b.add_box(17.25, sy0, slab_t, 20.25, sy1, sz1)
+    b.add_box(14.25, 30.08, slab_t, 20.25, 33.58, slab_t + 4.5)
+    for i in range(n_steps):
+        sy0 = 33.58 + i * (7.0 / n_steps)
+        sy1 = sy0 + (7.0 / n_steps)
+        sz1 = slab_t + 4.5 + (i + 1) * (4.5 / n_steps)
+        b.add_box(14.25, sy0, slab_t, 17.25, sy1, sz1)
+
+
 def add_bed(b: STLBuilder, x0, y0, x1, y1, head_dir="left"):
     """Add a printable bed with headboard, mattress, and pillows."""
     b.add_box(x0, y0, BASE_H, x1, y1, BASE_H + 1.5)
@@ -388,3 +573,15 @@ if __name__ == "__main__":
     build_structure(full_builder)
     build_furniture(full_builder)
     full_builder.write_stl(f"{out_dir}/house_furnished.stl")
+
+    roof_builder = STLBuilder()
+    build_roof(roof_builder)
+    roof_builder.write_stl(f"{out_dir}/house_roof.stl")
+
+    floor2_builder = STLBuilder()
+    build_floor2(floor2_builder)
+    floor2_builder.write_stl(f"{out_dir}/house_floor2.stl")
+
+    stair_house_builder = STLBuilder()
+    build_stair_house(stair_house_builder)
+    stair_house_builder.write_stl(f"{out_dir}/house_stair_house.stl")

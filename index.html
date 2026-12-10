@@ -263,6 +263,18 @@
         <input type="checkbox" id="toggle-doors" checked />
       </label>
       <label class="toggle-row">
+        <span>Second Floor</span>
+        <input type="checkbox" id="toggle-floor2" />
+      </label>
+      <label class="toggle-row">
+        <span>Removable Roof</span>
+        <input type="checkbox" id="toggle-roof" />
+      </label>
+      <label class="toggle-row">
+        <span>Stair House (Mumty)</span>
+        <input type="checkbox" id="toggle-mumty" />
+      </label>
+      <label class="toggle-row">
         <span>Room Labels</span>
         <input type="checkbox" id="toggle-labels" />
       </label>
@@ -291,6 +303,9 @@
         </select>
         <button id="export-stl-struct">STL — Structure Only</button>
         <button id="export-stl-full" class="primary">STL — Full Furnished</button>
+        <button id="export-stl-floor2">STL — Second Floor</button>
+        <button id="export-stl-roof">STL — Removable Roof</button>
+        <button id="export-stl-mumty">STL — Stair House (Mumty)</button>
         <button id="export-obj">OBJ — Full Scene</button>
       </div>
     </div>
@@ -470,13 +485,22 @@
     const wallCutawayGroup = new THREE.Group(); // Walls that scale with cutaway slider
     const furnitureGroup = new THREE.Group();
     const doorsGroup = new THREE.Group();
+    const floor2Group = new THREE.Group();
+    const roofGroup = new THREE.Group();
+    const mumtyGroup = new THREE.Group();
     const labelsGroup = new THREE.Group();
 
     structureGroup.add(wallCutawayGroup);
     rootGroup.add(structureGroup);
     rootGroup.add(furnitureGroup);
     rootGroup.add(doorsGroup);
+    floor2Group.visible = false;
+    roofGroup.visible = false;
+    mumtyGroup.visible = false;
     scene.add(rootGroup);
+    scene.add(floor2Group);
+    scene.add(roofGroup);
+    scene.add(mumtyGroup);
     labelsGroup.visible = false;
     scene.add(labelsGroup);
 
@@ -777,6 +801,158 @@
       addBox(furnitureGroup, 0.8, py, PATIO_H + 0.8, 2.0, py + 1.3, PATIO_H + 2.0, matPlant);
     });
 
+    // 4b. Stackable Second Floor (sits on Ground Floor walls at WALL_H)
+    const f2Base = WALL_H;
+    const f2Slab = 0.9;
+    const f2Floor = f2Base + f2Slab;
+    const f2Top = f2Floor + 9.0;
+    const f2Door = f2Floor + 7.0;
+    const f2WinSill = f2Floor + 2.5;
+    const f2WinHead = f2Floor + 7.0;
+    const f2VentSill = f2Floor + 5.0;
+    const f2VentHead = f2Floor + 7.0;
+    const sx0 = 14.25, sy0 = 30.08, sx1 = 20.25, sy1 = 41.08;
+
+    // Slab split around stairwell opening
+    addBox(floor2Group, 0, 0, f2Base, PLOT_W, sy0, f2Floor, matSlab);
+    addBox(floor2Group, 0, sy1, f2Base, PLOT_W, HOUSE_D, f2Floor, matSlab);
+    addBox(floor2Group, 0, sy0, f2Base, sx0, sy1, f2Floor, matSlab);
+    addBox(floor2Group, sx1, sy0, f2Base, PLOT_W, sy1, f2Floor, matSlab);
+
+    // Floor 2 finishes
+    addBox(floor2Group, 0.75, 0.75, f2Floor, 13.75, 11.75, f2Floor + 0.04, matWoodFloor);
+    addBox(floor2Group, 24.25, 0.75, f2Floor, 37.25, 11.75, f2Floor + 0.04, matWoodFloor);
+    addBox(floor2Group, 0.75, 36.08, f2Floor, 13.75, 47.08, f2Floor + 0.04, matWoodFloor);
+    addBox(floor2Group, 24.25, 35.58, f2Floor, 37.25, 47.08, f2Floor + 0.04, matWoodFloor);
+    addBox(floor2Group, 14.25, 0.75, f2Floor, 23.75, 7.83, f2Floor + 0.04, matBathFloor);
+    addBox(floor2Group, 0.75, 12.25, f2Floor, 37.25, 30.08, f2Floor + 0.04, matMarble);
+    addBox(floor2Group, 14.25, 41.08, f2Floor, 23.75, 47.08, f2Floor + 0.04, matMarble); // Balcony
+
+    function addF2WallX(x0, x1, y0, y1, mat, ops = [], zBot = f2Floor, zTop = f2Top) {
+      if (!ops.length) { addBox(floor2Group, x0, y0, zBot, x1, y1, zTop, mat); return; }
+      const sOps = [...ops].sort((a, b) => a[0] - b[0]);
+      let cx = x0;
+      for (const [ox0, ox1, oz0, oz1] of sOps) {
+        const a = Math.max(cx, ox0), b = Math.min(x1, ox1);
+        if (a > cx) addBox(floor2Group, cx, y0, zBot, a, y1, zTop, mat);
+        if (b > a) {
+          if (oz0 > zBot) addBox(floor2Group, a, y0, zBot, b, y1, oz0, mat);
+          if (oz1 < zTop) addBox(floor2Group, a, y0, oz1, b, y1, zTop, mat);
+        }
+        cx = Math.max(cx, b);
+      }
+      if (cx < x1) addBox(floor2Group, cx, y0, zBot, x1, y1, zTop, mat);
+    }
+    function addF2WallY(x0, x1, y0, y1, mat, ops = [], zBot = f2Floor, zTop = f2Top) {
+      if (!ops.length) { addBox(floor2Group, x0, y0, zBot, x1, y1, zTop, mat); return; }
+      const sOps = [...ops].sort((a, b) => a[0] - b[0]);
+      let cy = y0;
+      for (const [oy0, oy1, oz0, oz1] of sOps) {
+        const a = Math.max(cy, oy0), b = Math.min(y1, oy1);
+        if (a > cy) addBox(floor2Group, x0, cy, zBot, x1, a, zTop, mat);
+        if (b > a) {
+          if (oz0 > zBot) addBox(floor2Group, x0, a, zBot, x1, b, oz0, mat);
+          if (oz1 < zTop) addBox(floor2Group, x0, a, oz1, x1, b, zTop, mat);
+        }
+        cy = Math.max(cy, b);
+      }
+      if (cy < y1) addBox(floor2Group, x0, cy, zBot, x1, y1, zTop, mat);
+    }
+
+    // Exterior walls
+    addF2WallX(0, PLOT_W, 0, EXT_T, matExtWall, [
+      [4.5, 9.5, f2WinSill, f2WinHead], [15.5, 17.5, f2VentSill, f2VentHead],
+      [20.5, 22.5, f2VentSill, f2VentHead], [28.5, 33.5, f2WinSill, f2WinHead],
+    ]);
+    addF2WallY(0, EXT_T, EXT_T, HOUSE_D - EXT_T, matExtWall, [
+      [3.75, 8.75, f2WinSill, f2WinHead], [18.0, 24.0, f2WinSill, f2WinHead], [39.0, 44.0, f2WinSill, f2WinHead],
+    ]);
+    addF2WallY(PLOT_W - EXT_T, PLOT_W, EXT_T, HOUSE_D - EXT_T, matExtWall, [
+      [3.75, 8.75, f2WinSill, f2WinHead], [18.0, 24.0, f2WinSill, f2WinHead], [39.0, 44.0, f2WinSill, f2WinHead],
+    ]);
+    addF2WallX(0, 14.25, HOUSE_D - EXT_T, HOUSE_D, matExtWall, [[4.5, 10.0, f2WinSill, f2WinHead]]);
+    addBox(floor2Group, 14.25, HOUSE_D - EXT_T, f2Floor, 23.75, HOUSE_D, f2Floor + 3.2, matExtWall); // Balcony parapet
+    addF2WallX(23.75, PLOT_W, HOUSE_D - EXT_T, HOUSE_D, matExtWall, [[28.0, 33.5, f2WinSill, f2WinHead]]);
+
+    // Interior walls
+    addF2WallY(13.75, 14.25, EXT_T, 8.33, matIntWall);
+    addF2WallY(18.75, 19.25, EXT_T, 11.75, matIntWall);
+    addF2WallY(23.75, 24.25, EXT_T, 8.33, matIntWall);
+    addF2WallX(14.25, 18.75, 7.83, 8.33, matIntWall, [[14.75, 17.25, f2Floor, f2Door]]);
+    addF2WallX(19.25, 23.75, 7.83, 8.33, matIntWall, [[20.75, 23.25, f2Floor, f2Door]]);
+    addF2WallX(EXT_T, PLOT_W - EXT_T, 11.75, 12.25, matIntWall, [
+      [11.25, 13.75, f2Floor, f2Door], [19.25, 23.75, f2Floor, f2Top], [24.25, 26.75, f2Floor, f2Door],
+    ]);
+    addF2WallX(EXT_T, 13.75, 35.58, 36.08, matIntWall, [[11.0, 13.6, f2Floor, f2Door]]);
+    addF2WallY(13.75, 14.25, 30.08, HOUSE_D - EXT_T, matIntWall);
+    addF2WallX(14.25, 20.25, 40.58, 41.08, matIntWall, [[14.5, 17.5, f2Floor, f2Door]]);
+    addF2WallY(23.75, 24.25, 35.58, HOUSE_D - EXT_T, matIntWall, [[36.5, 39.2, f2Floor, f2Door]]);
+
+    // Floor 2 Staircase continuing up to Roof
+    for (let i = 0; i < nSteps; i++) {
+      const sy1 = 40.58 - i * (7.0 / nSteps);
+      const sy0 = sy1 - (7.0 / nSteps);
+      addBox(floor2Group, 17.25, sy0, f2Floor, 20.25, sy1, f2Floor + (i + 1) * (4.5 / nSteps), matWoodMed);
+    }
+    addBox(floor2Group, 14.25, 30.08, f2Floor, 20.25, 33.58, f2Floor + 4.5, matWoodMed);
+    for (let i = 0; i < nSteps; i++) {
+      const sy0 = 33.58 + i * (7.0 / nSteps);
+      const sy1 = sy0 + (7.0 / nSteps);
+      addBox(floor2Group, 14.25, sy0, f2Floor, 17.25, sy1, f2Floor + 4.5 + (i + 1) * (4.5 / nSteps), matWoodMed);
+    }
+
+    // 4c. Removable Roof (sits cleanly on top of walls at WALL_H with stairwell opening & stair room)
+    const matRoof = new THREE.MeshStandardMaterial({ color: 0x3f4756, roughness: 0.72 });
+    const matMumty = new THREE.MeshStandardMaterial({ color: 0xe2dfd7, roughness: 0.8 });
+    const eave = 0.6;
+    const slabT = 0.9;
+    const lipH = 0.55;
+    const lipT = 0.45;
+    const clr = 0.15;
+    const roofTop = WALL_H + slabT;
+
+    // Roof slab split around stairwell opening
+    addBox(roofGroup, -eave, -eave, WALL_H, PLOT_W + eave, sy0, roofTop, matRoof);
+    addBox(roofGroup, -eave, sy1, WALL_H, PLOT_W + eave, HOUSE_D + eave, roofTop, matRoof);
+    addBox(roofGroup, -eave, sy0, WALL_H, sx0, sy1, roofTop, matRoof);
+    addBox(roofGroup, sx1, sy0, WALL_H, PLOT_W + eave, sy1, roofTop, matRoof);
+
+    // 4 corner L-shaped alignment lugs on underside (avoids all interior T-junction walls,
+    // and allows stacking a future 2nd floor cleanly between ground floor and roof)
+    const ix0 = EXT_T + clr, iy0 = EXT_T + clr, ix1 = PLOT_W - EXT_T - clr, iy1 = HOUSE_D - EXT_T - clr;
+    const lugLen = 2.5;
+    addBox(roofGroup, ix0, iy0, WALL_H - lipH, ix0 + lugLen, iy0 + lipT, WALL_H, matRoof);
+    addBox(roofGroup, ix0, iy0 + lipT, WALL_H - lipH, ix0 + lipT, iy0 + lugLen, WALL_H, matRoof);
+    addBox(roofGroup, ix1 - lugLen, iy0, WALL_H - lipH, ix1, iy0 + lipT, WALL_H, matRoof);
+    addBox(roofGroup, ix1 - lipT, iy0 + lipT, WALL_H - lipH, ix1, iy0 + lugLen, WALL_H, matRoof);
+    addBox(roofGroup, ix0, iy1 - lipT, WALL_H - lipH, ix0 + lugLen, iy1, WALL_H, matRoof);
+    addBox(roofGroup, ix0, iy1 - lugLen, WALL_H - lipH, ix0 + lipT, iy1 - lipT, WALL_H, matRoof);
+    addBox(roofGroup, ix1 - lugLen, iy1 - lipT, WALL_H - lipH, ix1, iy1, WALL_H, matRoof);
+    addBox(roofGroup, ix1 - lipT, iy1 - lugLen, WALL_H - lipH, ix1, iy1 - lipT, WALL_H, matRoof);
+
+    // 4d. Reusable Stair House (Mumty) — snaps onto stairwell opening of Floor 1 or Floor 2 roof
+    const mx0 = sx0 - 0.5, my0 = sy0 - 0.5, mx1 = sx1 + 0.5, my1 = sy1 + 0.5;
+    const mumtyH = roofTop + 7.5;
+    const mumtyDoorH = roofTop + 6.5;
+    const ux0 = sx0 + clr, uy0 = sy0 + clr, ux1 = sx1 - clr, uy1 = sy1 - clr;
+    const mLug = 1.4, mLipH = 0.50, mLipT = 0.35;
+    addBox(mumtyGroup, ux0, uy0, roofTop - mLipH, ux0 + mLug, uy0 + mLipT, roofTop, matMumty);
+    addBox(mumtyGroup, ux0, uy0 + mLipT, roofTop - mLipH, ux0 + mLipT, uy0 + mLug, roofTop, matMumty);
+    addBox(mumtyGroup, ux1 - mLug, uy0, roofTop - mLipH, ux1, uy0 + mLipT, roofTop, matMumty);
+    addBox(mumtyGroup, ux1 - mLipT, uy0 + mLipT, roofTop - mLipH, ux1, uy0 + mLug, roofTop, matMumty);
+    addBox(mumtyGroup, ux0, uy1 - mLipT, roofTop - mLipH, ux0 + mLug, uy1, roofTop, matMumty);
+    addBox(mumtyGroup, ux0, uy1 - mLug, roofTop - mLipH, ux0 + mLipT, uy1 - mLipT, roofTop, matMumty);
+    addBox(mumtyGroup, ux1 - mLug, uy1 - mLipT, roofTop - mLipH, ux1, uy1, roofTop, matMumty);
+    addBox(mumtyGroup, ux1 - mLipT, uy1 - mLug, roofTop - mLipH, ux1, uy1 - mLipT, roofTop, matMumty);
+
+    addBox(mumtyGroup, mx0, my0, roofTop, mx1, my0 + 0.5, mumtyH, matMumty);
+    addBox(mumtyGroup, mx0, my0 + 0.5, roofTop, mx0 + 0.5, my1 - 0.5, mumtyH, matMumty);
+    addBox(mumtyGroup, mx1 - 0.5, my0 + 0.5, roofTop, mx1, my1 - 0.5, mumtyH, matMumty);
+    addBox(mumtyGroup, mx0, my1 - 0.5, roofTop, 14.5, my1, mumtyH, matMumty);
+    addBox(mumtyGroup, 14.5, my1 - 0.5, mumtyDoorH, 17.5, my1, mumtyH, matMumty);
+    addBox(mumtyGroup, 17.5, my1 - 0.5, roofTop, mx1, my1, mumtyH, matMumty);
+    addBox(mumtyGroup, mx0 - 0.4, my0 - 0.4, mumtyH, mx1 + 0.4, my1 + 0.4, mumtyH + 0.6, matRoof);
+
     // 5. Room Labels
     const roomSpecs = [
       ['BEDROOM 3', '13\'-0" × 11\'-0"', 7.2, 6.2],
@@ -834,6 +1010,18 @@
     };
     document.getElementById('toggle-doors').onchange = (e) => {
       doorsGroup.visible = e.target.checked;
+    };
+    document.getElementById('toggle-floor2').onchange = (e) => {
+      floor2Group.visible = e.target.checked;
+      const yOff = e.target.checked ? 9.9 : 0;
+      roofGroup.position.y = yOff;
+      mumtyGroup.position.y = yOff;
+    };
+    document.getElementById('toggle-roof').onchange = (e) => {
+      roofGroup.visible = e.target.checked;
+    };
+    document.getElementById('toggle-mumty').onchange = (e) => {
+      mumtyGroup.visible = e.target.checked;
     };
     document.getElementById('toggle-labels').onchange = (e) => {
       labelsGroup.visible = e.target.checked;
@@ -894,6 +1082,41 @@
 
     document.getElementById('export-stl-struct').onclick = () => exportSTL(false, 'house_structure.stl');
     document.getElementById('export-stl-full').onclick = () => exportSTL(true, 'house_furnished.stl');
+    document.getElementById('export-stl-floor2').onclick = () => {
+      const s = Number(scaleSelect.value);
+      const exportGroup = floor2Group.clone();
+      exportGroup.visible = true;
+      exportGroup.rotation.x = Math.PI / 2;
+      exportGroup.scale.set(s, s, s);
+      exportGroup.updateMatrixWorld(true);
+      const exporter = new STLExporter();
+      const buffer = exporter.parse(exportGroup, { binary: true });
+      downloadBlob(new Blob([buffer], { type: 'application/octet-stream' }), 'house_floor2.stl');
+    };
+    document.getElementById('export-stl-roof').onclick = () => {
+      const s = Number(scaleSelect.value);
+      const exportGroup = roofGroup.clone();
+      exportGroup.visible = true;
+      exportGroup.position.set(0, 0, 0);
+      exportGroup.rotation.x = Math.PI / 2;
+      exportGroup.scale.set(s, s, s);
+      exportGroup.updateMatrixWorld(true);
+      const exporter = new STLExporter();
+      const buffer = exporter.parse(exportGroup, { binary: true });
+      downloadBlob(new Blob([buffer], { type: 'application/octet-stream' }), 'house_roof.stl');
+    };
+    document.getElementById('export-stl-mumty').onclick = () => {
+      const s = Number(scaleSelect.value);
+      const exportGroup = mumtyGroup.clone();
+      exportGroup.visible = true;
+      exportGroup.position.set(0, 0, 0);
+      exportGroup.rotation.x = Math.PI / 2;
+      exportGroup.scale.set(s, s, s);
+      exportGroup.updateMatrixWorld(true);
+      const exporter = new STLExporter();
+      const buffer = exporter.parse(exportGroup, { binary: true });
+      downloadBlob(new Blob([buffer], { type: 'application/octet-stream' }), 'house_stair_house.stl');
+    };
 
     document.getElementById('export-obj').onclick = () => {
       const s = Number(scaleSelect.value);
