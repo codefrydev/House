@@ -257,6 +257,14 @@ def build_structure(b: STLBuilder):
     b.add_wall_x(EXT_T, 5.25, 30.08, 30.58)
     b.add_wall_y(5.25, 5.75, 30.08, 35.58, [(31.0, 34.8, BASE_H, DOOR_H + 0.5)])
 
+    # 4b. Fireplace, Hearth & Vertical Chimney Breast (between Kitchen 2 & Puja Room, y=23.5..28.5)
+    b.add_box(0.75, 23.2, BASE_H, 3.75, 28.8, BASE_H + 0.35)                # Raised hearth
+    b.add_box(0.75, 23.5, BASE_H + 0.35, 2.75, 24.6, BASE_H + 3.5)         # Left pier
+    b.add_box(0.75, 27.4, BASE_H + 0.35, 2.75, 28.5, BASE_H + 3.5)         # Right pier
+    b.add_box(0.75, 24.6, BASE_H + 0.35, 1.25, 27.4, BASE_H + 3.5)         # Firebrick back
+    b.add_box(0.75, 23.3, BASE_H + 3.5, 3.0, 28.7, BASE_H + 3.9)           # Mantel shelf
+    b.add_box(0.75, 24.25, BASE_H + 3.9, 2.45, 27.75, WALL_H)              # Chimney chase to roof
+
     # 5. Right Wing: Common Toilet (4'-6" x 6'-6"), Utility (6'-0" x 6'-0"), Kitchen 1 (11'-0" x 9'-0")
     # Common Toilet (x = 26.25..30.75, y = 12.25..18.75)
     b.add_wall_y(25.75, 26.25, 12.25, 19.25, [(12.6, 15.1, BASE_H, DOOR_H)])
@@ -329,6 +337,10 @@ def build_roof(b: STLBuilder):
     b.add_box(-eave, sy1, lip_h, PLOT_W + eave, HOUSE_D + eave, z_top)      # Front section
     b.add_box(-eave, sy0, lip_h, sx0, sy1, z_top)                           # Left of stairwell
     b.add_box(sx1, sy0, lip_h, PLOT_W + eave, sy1, z_top)                   # Right of stairwell
+
+    # Chimney stack rising above roof slab (x=0.75..2.45, y=24.25..27.75)
+    b.add_box(0.75, 24.25, z_top, 2.45, 27.75, z_top + 3.5)
+    b.add_box(0.55, 24.05, z_top + 3.5, 2.65, 27.95, z_top + 3.85)         # Chimney cap
 
     # 4 corner L-shaped alignment lugs on underside (avoids all interior T-junction walls,
     # and allows stacking a future 2nd floor with the exact same corner lugs)
@@ -438,12 +450,15 @@ def build_floor2(b: STLBuilder):
 
     left_ops = [
         (3.75, 8.75, f2_win_sill, f2_win_head),
-        (18.0, 24.0, f2_win_sill, f2_win_head),
+        (17.5, 22.5, f2_win_sill, f2_win_head),
         (39.0, 44.0, f2_win_sill, f2_win_head),
     ]
     b.add_wall_y(0.0, EXT_T, EXT_T, HOUSE_D - EXT_T, left_ops, z_bot=slab_t, z_top=f2_wall_h)
     for oy0, oy1, oz0, oz1 in left_ops:
         b.add_window_frame_y(0.0, EXT_T, oy0, oy1, oz0, oz1)
+
+    # Chimney chase continuing straight up through Floor 2
+    b.add_box(0.75, 24.25, slab_t, 2.45, 27.75, f2_wall_h)
 
     right_ops = [
         (3.75, 8.75, f2_win_sill, f2_win_head),

@@ -944,6 +944,20 @@
       addBox(furnitureGroup, 0.8, py, PATIO_H + 0.8, 2.0, py + 1.3, PATIO_H + 2.0, matPlant);
     });
 
+    // Fireplace, Raised Hearth & Vertical Chimney Breast (between Kitchen 2 & Puja Room, y=23.5..28.5)
+    const matHearth = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
+    const matFirebrick = new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.85 });
+    const matFlame = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 1.4, roughness: 0.4 });
+    addBox(wallCutawayGroup, 0.75, 23.2, BASE_H, 3.75, 28.8, BASE_H + 0.35, matHearth);           // Raised hearth
+    addBox(wallCutawayGroup, 0.75, 23.5, BASE_H + 0.35, 2.75, 24.6, BASE_H + 3.5, matIntWall);     // Left pier
+    addBox(wallCutawayGroup, 0.75, 27.4, BASE_H + 0.35, 2.75, 28.5, BASE_H + 3.5, matIntWall);     // Right pier
+    addBox(wallCutawayGroup, 0.75, 24.6, BASE_H + 0.35, 1.25, 27.4, BASE_H + 3.5, matFirebrick);   // Firebrick back
+    addBox(wallCutawayGroup, 0.75, 23.3, BASE_H + 3.5, 3.0, 28.7, BASE_H + 3.9, matWoodDark);      // Mantel shelf
+    addBox(wallCutawayGroup, 0.75, 24.25, BASE_H + 3.9, 2.45, 27.75, WALL_H, matIntWall);          // Chimney chase to roof
+    // Firewood logs + warm fire glow inside firebox
+    addBox(furnitureGroup, 1.45, 25.0, BASE_H + 0.35, 2.15, 27.0, BASE_H + 0.75, matWoodDark);
+    addBox(furnitureGroup, 1.55, 25.3, BASE_H + 0.75, 2.05, 26.7, BASE_H + 1.55, matFlame);
+
     // 4b. Stackable Second Floor (sits on Ground Floor walls at WALL_H)
     const f2Base = WALL_H;
     const f2Slab = 0.9;
@@ -1008,8 +1022,10 @@
       [20.5, 22.5, f2VentSill, f2VentHead], [28.5, 33.5, f2WinSill, f2WinHead],
     ]);
     addF2WallY(0, EXT_T, EXT_T, HOUSE_D - EXT_T, matExtWall, [
-      [3.75, 8.75, f2WinSill, f2WinHead], [18.0, 24.0, f2WinSill, f2WinHead], [39.0, 44.0, f2WinSill, f2WinHead],
+      [3.75, 8.75, f2WinSill, f2WinHead], [17.5, 22.5, f2WinSill, f2WinHead], [39.0, 44.0, f2WinSill, f2WinHead],
     ]);
+    // Chimney chase continuing straight up through Floor 2
+    addBox(floor2Group, 0.75, 24.25, f2Floor, 2.45, 27.75, f2Top, matIntWall);
     addF2WallY(PLOT_W - EXT_T, PLOT_W, EXT_T, HOUSE_D - EXT_T, matExtWall, [
       [3.75, 8.75, f2WinSill, f2WinHead], [18.0, 24.0, f2WinSill, f2WinHead], [39.0, 44.0, f2WinSill, f2WinHead],
     ]);
@@ -1062,6 +1078,10 @@
     addBox(roofGroup, -eave, sy0, WALL_H, sx0, sy1, roofTop, matRoof);
     addBox(roofGroup, sx1, sy0, WALL_H, PLOT_W + eave, sy1, roofTop, matRoof);
 
+    // Chimney stack & cap rising above roof slab
+    addBox(roofGroup, 0.75, 24.25, roofTop, 2.45, 27.75, roofTop + 3.5, matIntWall);
+    addBox(roofGroup, 0.55, 24.05, roofTop + 3.5, 2.65, 27.95, roofTop + 3.85, matRoof);
+
     // 4 corner L-shaped alignment lugs on underside (avoids all interior T-junction walls,
     // and allows stacking a future 2nd floor cleanly between ground floor and roof)
     const ix0 = EXT_T + clr, iy0 = EXT_T + clr, ix1 = PLOT_W - EXT_T - clr, iy1 = HOUSE_D - EXT_T - clr;
@@ -1105,6 +1125,7 @@
       ['ATT. TOILET', '4\'-6" × 7\'-1"', 21.5, 4.5],
       ['BEDROOM 4', '13\'-0" × 11\'-0"', 30.8, 6.2],
       ['KITCHEN 2', '6\'-6" × 9\'-0"', 4.0, 16.8],
+      ['FIREPLACE', '5\'-0" × 2\'-0"', 2.2, 26.0],
       ['COMMON TOILET', '4\'-6" × 6\'-6"', 28.5, 15.5],
       ['UTILITY', '6\'-0" × 6\'-0"', 34.2, 15.2],
       ['PUJA ROOM', '4\'-6" × 5\'-0"', 3.0, 33.0],
