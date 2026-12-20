@@ -279,26 +279,7 @@ def build_structure(b: STLBuilder):
     # 6. Front Row: Bedroom 1, Staircase, Entrance Foyer, Bedroom 2
     # Bedroom 1 (13'-0" x 11'-0")
     b.add_wall_x(EXT_T, 13.75, 35.58, 36.08, [(11.0, 13.6, BASE_H, DOOR_H)])
-    b.add_wall_y(13.75, 14.25, 30.08, HOUSE_D - EXT_T)  # Staircase + Bed 1/Foyer divider
-
-    # Staircase bottom wall (between stairs & entrance foyer)
-    b.add_wall_x(14.25, 20.25, 40.58, 41.08)
-    # Staircase steps (solid underneath for clean 3D printing!)
-    # Flight 1 (going up towards back, x = 17.25..20.25, y = 40.58 -> 33.58)
-    n_steps = 8
-    for i in range(n_steps):
-        sy1 = 40.58 - i * (7.0 / n_steps)
-        sy0 = sy1 - (7.0 / n_steps)
-        sz1 = BASE_H + (i + 1) * (4.5 / n_steps)
-        b.add_box(17.25, sy0, BASE_H, 20.25, sy1, sz1)
-    # Mid landing (y = 30.08..33.58, x = 14.25..20.25)
-    b.add_box(14.25, 30.08, BASE_H, 20.25, 33.58, BASE_H + 4.5)
-    # Flight 2 (coming down/up towards front on left side, x = 14.25..17.25, y = 33.58 -> 40.58)
-    for i in range(n_steps):
-        sy0 = 33.58 + i * (7.0 / n_steps)
-        sy1 = sy0 + (7.0 / n_steps)
-        sz1 = BASE_H + 4.5 + (i + 1) * (4.5 / n_steps)
-        b.add_box(14.25, sy0, BASE_H, 17.25, sy1, sz1)
+    b.add_wall_y(13.75, 14.25, 35.58, HOUSE_D - EXT_T)  # Bed 1 right wall (open foyer into Living Hall)
 
     # Bedroom 2 + Study Nook (D1 door is horizontal at y=35.58..36.08, x=24.25..26.75)
     b.add_wall_y(23.75, 24.25, 35.58, HOUSE_D - EXT_T)  # Solid left wall of Bed 2
@@ -326,15 +307,10 @@ def build_roof(b: STLBuilder):
     lip_t = 0.45
     clearance = 0.15  # ~0.46 mm print clearance inside exterior walls
 
-    # Stairwell opening bounds (matches STAIRCASE 6'-0" x 11'-0")
-    sx0, sy0, sx1, sy1 = 14.25, 30.08, 20.25, 41.08
     z_top = lip_h + slab_t
 
-    # Main roof slab split around the stairwell opening (with eave overhang)
-    b.add_box(-eave, -eave, lip_h, PLOT_W + eave, sy0, z_top)               # Back section
-    b.add_box(-eave, sy1, lip_h, PLOT_W + eave, HOUSE_D + eave, z_top)      # Front section
-    b.add_box(-eave, sy0, lip_h, sx0, sy1, z_top)                           # Left of stairwell
-    b.add_box(sx1, sy0, lip_h, PLOT_W + eave, sy1, z_top)                   # Right of stairwell
+    # Solid roof slab (with eave overhang)
+    b.add_box(-eave, -eave, lip_h, PLOT_W + eave, HOUSE_D + eave, z_top)
 
     # Chimney stack rising above roof slab (x=0.75..2.45, y=24.25..27.75)
     b.add_box(0.75, 24.25, z_top, 2.45, 27.75, z_top + 3.5)
@@ -367,7 +343,7 @@ def build_stair_house(b: STLBuilder):
     Snaps onto the 6'-0" x 11'-0" stairwell opening on Floor 1's roof today,
     and lifts off to snap onto Floor 2's roof when you construct the Second Floor.
     """
-    sx0, sy0, sx1, sy1 = 14.25, 30.08, 20.25, 41.08
+    sx0, sy0, sx1, sy1 = 14.25, 30.08, 17.25, 40.58
     lip_h = 0.50
     lip_t = 0.35
     clr = 0.15  # ~0.46 mm print clearance inside stairwell opening
@@ -414,13 +390,8 @@ def build_floor2(b: STLBuilder):
     f2_vent_sill = slab_t + 5.0
     f2_vent_head = slab_t + 7.0
 
-    sx0, sy0, sx1, sy1 = 14.25, 30.08, 20.25, 41.08
-
-    # Floor 2 slab split around stairwell opening (flush 38'-0" x 47'-10" footprint, zero overhang)
-    b.add_box(0.0, 0.0, 0.0, PLOT_W, sy0, slab_t)
-    b.add_box(0.0, sy1, 0.0, PLOT_W, HOUSE_D, slab_t)
-    b.add_box(0.0, sy0, 0.0, sx0, sy1, slab_t)
-    b.add_box(sx1, sy0, 0.0, PLOT_W, sy1, slab_t)
+    # Solid Floor 2 slab (flush 38'-0" x 47'-10" footprint, zero overhang)
+    b.add_box(0.0, 0.0, 0.0, PLOT_W, HOUSE_D, slab_t)
 
     # 4 corner L-shaped alignment lugs on underside (-lip_h .. 0.0)
     ix0, iy0 = EXT_T + clearance, EXT_T + clearance
@@ -487,25 +458,11 @@ def build_floor2(b: STLBuilder):
 
     # Front Row Interior Walls (Bed 7, Balcony, Study/Guest)
     b.add_wall_x(EXT_T, 13.75, 35.58, 36.08, [(11.0, 13.6, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)
-    b.add_wall_y(13.75, 14.25, 30.08, HOUSE_D - EXT_T, z_bot=slab_t, z_top=f2_wall_h)
-    b.add_wall_x(14.25, 20.25, 40.58, 41.08, [(14.5, 17.5, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)  # Balcony door
+    b.add_wall_y(13.75, 14.25, 35.58, HOUSE_D - EXT_T, z_bot=slab_t, z_top=f2_wall_h)
+    b.add_wall_x(14.25, 23.75, 40.58, 41.08, [(17.5, 20.5, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)  # Balcony door
     b.add_wall_y(23.75, 24.25, 35.58, HOUSE_D - EXT_T, z_bot=slab_t, z_top=f2_wall_h)
     b.add_wall_y(26.75, 27.25, 28.75, 36.08, z_bot=slab_t, z_top=f2_wall_h)
     b.add_wall_x(24.25, 26.75, 35.58, 36.08, [(24.25, 26.75, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)
-
-    # Staircase continuing up to Roof
-    n_steps = 8
-    for i in range(n_steps):
-        sy1 = 40.58 - i * (7.0 / n_steps)
-        sy0 = sy1 - (7.0 / n_steps)
-        sz1 = slab_t + (i + 1) * (4.5 / n_steps)
-        b.add_box(17.25, sy0, slab_t, 20.25, sy1, sz1)
-    b.add_box(14.25, 30.08, slab_t, 20.25, 33.58, slab_t + 4.5)
-    for i in range(n_steps):
-        sy0 = 33.58 + i * (7.0 / n_steps)
-        sy1 = sy0 + (7.0 / n_steps)
-        sz1 = slab_t + 4.5 + (i + 1) * (4.5 / n_steps)
-        b.add_box(14.25, sy0, slab_t, 17.25, sy1, sz1)
 
 
 def add_bed(b: STLBuilder, x0, y0, x1, y1, head_dir="left"):

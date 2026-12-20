@@ -380,24 +380,8 @@ addWallX(27.25, PLOT_W - EXT_T, 28.25, 28.75, matIntWall);
 
 // Front Row
 addWallX(EXT_T, 13.75, 35.58, 36.08, matIntWall, [[11.0, 13.6, BASE_H, DOOR_H]]);
-addWallY(13.75, 14.25, 30.08, HOUSE_D - EXT_T, matIntWall);
-addWallX(14.25, 20.25, 40.58, 41.08, matIntWall);
-
-// Staircase steps
-const nSteps = 8;
-for (let i = 0; i < nSteps; i++) {
-  const sy1 = 40.58 - i * (7.0 / nSteps);
-  const sy0 = sy1 - (7.0 / nSteps);
-  const sz1 = BASE_H + (i + 1) * (4.5 / nSteps);
-  addBox(structureGroup, 17.25, sy0, BASE_H, 20.25, sy1, sz1, matWoodMed);
-}
-addBox(structureGroup, 14.25, 30.08, BASE_H, 20.25, 33.58, BASE_H + 4.5, matWoodMed);
-for (let i = 0; i < nSteps; i++) {
-  const sy0 = 33.58 + i * (7.0 / nSteps);
-  const sy1 = sy0 + (7.0 / nSteps);
-  const sz1 = BASE_H + 4.5 + (i + 1) * (4.5 / nSteps);
-  addBox(structureGroup, 14.25, sy0, BASE_H, 17.25, sy1, sz1, matWoodMed);
-}
+// Bedroom 1 right wall (staircase removed — Entrance Foyer opens straight into Living Hall)
+addWallY(13.75, 14.25, 35.58, HOUSE_D - EXT_T, matIntWall);
 
 // Bedroom 2 + Study Nook (D1 door is horizontal at y=35.58..36.08, x=24.25..26.75)
 addWallY(23.75, 24.25, 35.58, HOUSE_D - EXT_T, matIntWall);
@@ -508,13 +492,8 @@ const f2WinSill = f2Floor + 2.5;
 const f2WinHead = f2Floor + 7.0;
 const f2VentSill = f2Floor + 5.0;
 const f2VentHead = f2Floor + 7.0;
-const sx0 = 14.25, sy0 = 30.08, sx1 = 20.25, sy1 = 41.08;
-
-// Slab split around stairwell opening
-addBox(floor2Group, 0, 0, f2Base, PLOT_W, sy0, f2Floor, matSlab);
-addBox(floor2Group, 0, sy1, f2Base, PLOT_W, HOUSE_D, f2Floor, matSlab);
-addBox(floor2Group, 0, sy0, f2Base, sx0, sy1, f2Floor, matSlab);
-addBox(floor2Group, sx1, sy0, f2Base, PLOT_W, sy1, f2Floor, matSlab);
+// Solid Floor 2 slab (no stairwell void)
+addBox(floor2Group, 0, 0, f2Base, PLOT_W, HOUSE_D, f2Floor, matSlab);
 
 // Floor 2 finishes (cleanly above f2Floor slab with zero Z-fighting)
 addBox(floor2Group, 0.75, 0.75, f2Floor + 0.02, 13.75, 11.75, f2Floor + 0.06, matWoodFloor);
@@ -522,8 +501,8 @@ addBox(floor2Group, 24.25, 0.75, f2Floor + 0.02, 37.25, 11.75, f2Floor + 0.06, m
 addBox(floor2Group, 0.75, 36.08, f2Floor + 0.02, 13.75, 47.08, f2Floor + 0.06, matWoodFloor);
 addBox(floor2Group, 24.25, 35.58, f2Floor + 0.02, 37.25, 47.08, f2Floor + 0.06, matWoodFloor);
 addBox(floor2Group, 14.25, 0.75, f2Floor + 0.02, 23.75, 7.83, f2Floor + 0.06, matBathFloor);
-addBox(floor2Group, 0.75, 12.25, f2Floor + 0.02, 37.25, 30.08, f2Floor + 0.06, matMarble);
-addBox(floor2Group, 14.25, 41.08, f2Floor + 0.02, 23.75, 47.08, f2Floor + 0.06, matMarble); // Balcony
+addBox(floor2Group, 0.75, 12.25, f2Floor + 0.02, 37.25, 35.58, f2Floor + 0.06, matMarble);
+addBox(floor2Group, 14.25, 35.58, f2Floor + 0.02, 23.75, 47.08, f2Floor + 0.06, matMarble); // F2 Lounge + Balcony
 
 function addF2WallX(x0, x1, y0, y1, mat, ops = [], zBot = f2Floor, zTop = f2Top) {
   if (!ops.length) { addBox(floor2Group, x0, y0, zBot, x1, y1, zTop, mat); return; }
@@ -583,24 +562,11 @@ addF2WallX(EXT_T, PLOT_W - EXT_T, 11.75, 12.25, matIntWall, [
   [11.25, 13.75, f2Floor, f2Door], [24.25, 26.75, f2Floor, f2Door],
 ]);
 addF2WallX(EXT_T, 13.75, 35.58, 36.08, matIntWall, [[11.0, 13.6, f2Floor, f2Door]]);
-addF2WallY(13.75, 14.25, 30.08, HOUSE_D - EXT_T, matIntWall);
-addF2WallX(14.25, 20.25, 40.58, 41.08, matIntWall, [[14.5, 17.5, f2Floor, f2Door]]);
+addF2WallY(13.75, 14.25, 35.58, HOUSE_D - EXT_T, matIntWall);
+addF2WallX(14.25, 23.75, 40.58, 41.08, matIntWall, [[17.5, 20.5, f2Floor, f2Door]]);
 addF2WallY(23.75, 24.25, 35.58, HOUSE_D - EXT_T, matIntWall);
 addF2WallY(26.75, 27.25, 28.75, 36.08, matIntWall);
 addF2WallX(24.25, 26.75, 35.58, 36.08, matIntWall, [[24.25, 26.75, f2Floor, f2Door]]);
-
-// Floor 2 Staircase continuing up to Roof
-for (let i = 0; i < nSteps; i++) {
-  const sy1 = 40.58 - i * (7.0 / nSteps);
-  const sy0 = sy1 - (7.0 / nSteps);
-  addBox(floor2Group, 17.25, sy0, f2Floor, 20.25, sy1, f2Floor + (i + 1) * (4.5 / nSteps), matWoodMed);
-}
-addBox(floor2Group, 14.25, 30.08, f2Floor, 20.25, 33.58, f2Floor + 4.5, matWoodMed);
-for (let i = 0; i < nSteps; i++) {
-  const sy0 = 33.58 + i * (7.0 / nSteps);
-  const sy1 = sy0 + (7.0 / nSteps);
-  addBox(floor2Group, 14.25, sy0, f2Floor, 17.25, sy1, f2Floor + 4.5 + (i + 1) * (4.5 / nSteps), matWoodMed);
-}
 
 // 4c. Removable Roof (sits cleanly on top of walls at WALL_H with stairwell opening & stair room)
 const matRoof = new THREE.MeshStandardMaterial({ color: 0x3f4756, roughness: 0.72 });
@@ -612,11 +578,8 @@ const lipT = 0.45;
 const clr = 0.15;
 const roofTop = WALL_H + slabT;
 
-// Roof slab split around stairwell opening
-addBox(roofGroup, -eave, -eave, WALL_H, PLOT_W + eave, sy0, roofTop, matRoof);
-addBox(roofGroup, -eave, sy1, WALL_H, PLOT_W + eave, HOUSE_D + eave, roofTop, matRoof);
-addBox(roofGroup, -eave, sy0, WALL_H, sx0, sy1, roofTop, matRoof);
-addBox(roofGroup, sx1, sy0, WALL_H, PLOT_W + eave, sy1, roofTop, matRoof);
+// Solid roof slab (with eave overhang)
+addBox(roofGroup, -eave, -eave, WALL_H, PLOT_W + eave, HOUSE_D + eave, roofTop, matRoof);
 
 // Chimney stack & cap rising above roof slab
 addBox(roofGroup, 0.75, 24.25, roofTop, 2.45, 27.75, roofTop + 3.5, matIntWall);
@@ -636,6 +599,7 @@ addBox(roofGroup, ix1 - lugLen, iy1 - lipT, WALL_H - lipH, ix1, iy1, WALL_H, mat
 addBox(roofGroup, ix1 - lipT, iy1 - lugLen, WALL_H - lipH, ix1, iy1 - lipT, WALL_H, matRoof);
 
 // 4d. Reusable Stair House (Mumty) — snaps onto stairwell opening of Floor 1 or Floor 2 roof
+const sx0 = 14.25, sy0 = 30.08, sx1 = 17.25, sy1 = 40.58;
 const mx0 = sx0 - 0.5, my0 = sy0 - 0.5, mx1 = sx1 + 0.5, my1 = sy1 + 0.5;
 const mumtyH = roofTop + 7.5;
 const mumtyDoorH = roofTop + 6.5;
@@ -670,7 +634,6 @@ const roomSpecs = [
   ['PUJA ROOM', '4\'-6" × 5\'-0"', 3.0, 33.0],
   ['KITCHEN 1', '10\'-0" × 9\'-0"', 32.2, 23.8],
   ['LIVING / DINING HALL', '18\'-0" × 17\'-10"', 16.8, 24.2],
-  ['STAIRCASE', '6\'-0" × 10\'-6"', 17.2, 35.5],
   ['BEDROOM 1', '13\'-0" × 11\'-0"', 7.2, 41.5],
   ['ENTRANCE FOYER', '9\'-6" × 6\'-0"', 19.0, 44.0],
   ['STUDY NOOK', '10\'-0" × 7\'-4"', 32.2, 32.4],
@@ -793,9 +756,7 @@ const beamSegments = [
   [24.0, 19.0, 37.625, 19.0],
   [0.375, 21.5, 14.0, 21.5],
   [24.0, 28.5, 37.625, 28.5],     // Extends cleanly into X=24.0 primary girder
-  [14.0, 30.33, 24.0, 30.33],     // Staircase top/landing beam
   [0.375, 35.83, 37.625, 35.83],
-  [14.0, 40.83, 24.0, 40.83],     // Staircase starter / Foyer divider beam
   [0.375, 47.455, 37.625, 47.455],
   // N-S beams (constant X)
   [0.375, 0.375, 0.375, 47.455],
@@ -871,10 +832,10 @@ function computeExactBOQ() {
   const bricksCount = Math.round(brickVol * 13.5 * 1.05);
 
   // Real civil RCC Concrete (M20 1:1.5:3):
-  // GF: 16 footings (320) + plinth beams (195) + 16 cols (126) + GF/Parking PCC (750) + lintels (59) + roof slab/beams (916) + stair (95) = 2461 cu.ft
-  // F2: 16 cols (114) + lintels (52) + F2 slab/beams (916) + stair (95) = 1177 cu.ft
+  // GF: 16 footings (320) + plinth beams (195) + 16 cols (126) + GF/Parking PCC (750) + lintels (59) + roof slab/beams (916) = 2366 cu.ft
+  // F2: 16 cols (114) + lintels (52) + F2 slab/beams (916) = 1082 cu.ft
   // Mumty slab: 45 cu.ft
-  const concreteCuFt = 2461 + (hasF2 ? 1177 : 0) + (hasMumty ? 45 : 0);
+  const concreteCuFt = 2366 + (hasF2 ? 1082 : 0) + (hasMumty ? 45 : 0);
   const concreteM3 = concreteCuFt * 0.0283168;
 
   // M20 dry volume (1.54x) + 1:6 Brick Mortar (25% of brickVol * 1.33 dry)
