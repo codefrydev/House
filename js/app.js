@@ -387,7 +387,7 @@ addWindowX(28.0, 33.5, HOUSE_D - EXT_T, HOUSE_D, WIN_SILL, WIN_HEAD);
 // Double Front Entrance Doors (partially open!) + Jambs & Swing Arcs
 addBox(winFramesGroup, 16.35, HOUSE_D - EXT_T - .055, BASE_H + .065, 16.55, HOUSE_D + .055, DOOR_H - .2, matWoodDark);
 addBox(winFramesGroup, 21.45, HOUSE_D - EXT_T - .055, BASE_H + .065, 21.65, HOUSE_D + .055, DOOR_H - .2, matWoodDark);
-addBox(winFramesGroup, 16.35, HOUSE_D - EXT_T - .055, DOOR_H - 0.2, 21.65, HOUSE_D + .055, DOOR_H, matWoodDark);
+addBox(winFramesGroup, 16.35, HOUSE_D - EXT_T - .055, DOOR_H - 0.2, 21.65, HOUSE_D + .055, DOOR_H + 0.02, matWoodDark);
 addSwingArc(16.5, HOUSE_D - 0.1, 2.2, -Math.PI / 2, 0);
 addSwingArc(21.5, HOUSE_D - 0.1, 2.2, Math.PI, Math.PI * 1.5);
 
@@ -404,10 +404,10 @@ addSwingArc(24.45, 35.83, 2.67, 0, Math.PI / 2);
 // Puja Room & Kitchen 1 Arch Jambs/Lintels
 addBox(winFramesGroup, 5.2, 30.9, BASE_H + .065, 5.8, 31.1, DOOR_H + 0.3, matWoodMed);
 addBox(winFramesGroup, 5.2, 34.7, BASE_H + .065, 5.8, 34.9, DOOR_H + 0.3, matWoodMed);
-addBox(winFramesGroup, 5.2, 30.9, DOOR_H + 0.3, 5.8, 34.9, DOOR_H + 0.5, matWoodMed);
+addBox(winFramesGroup, 5.2, 30.9, DOOR_H + 0.3, 5.8, 34.9, DOOR_H + 0.52, matWoodMed);
 addBox(winFramesGroup, 26.7, 22.4, BASE_H + .065, 27.3, 22.6, DOOR_H + 0.3, matWoodMed);
 addBox(winFramesGroup, 26.7, 27.4, BASE_H + .065, 27.3, 27.6, DOOR_H + 0.3, matWoodMed);
-addBox(winFramesGroup, 26.7, 22.4, DOOR_H + 0.3, 27.3, 27.6, DOOR_H + 0.5, matWoodMed);
+addBox(winFramesGroup, 26.7, 22.4, DOOR_H + 0.3, 27.3, 27.6, DOOR_H + 0.52, matWoodMed);
 
 // 3. Interior Walls
 addWallY(13.75, 14.25, EXT_T, 8.33, matIntWall);  // Open vestibule y=8.33..11.75
@@ -509,7 +509,7 @@ addBox(furnitureGroup, 19.3, 12.3, BASE_H, 23.2, 13.8, BASE_H + 6.5, matWoodDark
 addBox(furnitureGroup, 1.0, 33.2, BASE_H, 4.9, 35.4, BASE_H + 3.5, matGold);
 
 // Kitchens
-addBox(furnitureGroup, 0.8, 14.3, BASE_H, 2.55, 21.0, BASE_H + 2.8, matCounter);
+addBox(furnitureGroup, 0.8, 12.4, BASE_H, 2.55, 19.1, BASE_H + 2.8, matCounter);
 addBox(furnitureGroup, 2.55, 12.4, BASE_H, 6.2, 14.2, BASE_H + 2.8, matCounter);
 addBox(furnitureGroup, 35.0, 19.4, BASE_H, 37.1, 28.0, BASE_H + 2.8, matCounter);
 addBox(furnitureGroup, 28.5, 25.8, BASE_H, 35.0, 28.0, BASE_H + 2.8, matCounter);

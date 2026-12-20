@@ -205,7 +205,7 @@ export function finish(c, w) {
           );
       const len = side ? d : a;
       const armW = 0.42;
-      const armH = 1.45;
+      const armH = 0.72;
       const hasArm = [-1, 1].map((end) => {
         const ex = side ? x : x + end * (a / 2);
         const ez = side ? z + end * (d / 2) : z;
@@ -224,17 +224,17 @@ export function finish(c, w) {
         piece(
           m,
           cloth(0xc8b9a3),
-          side ? 0 : end * (a / 2 - armW / 2),
-          -b / 2 + legH + armH / 2,
-          side ? end * (d / 2 - armW / 2) : 0,
-          side ? a - 0.08 : armW,
+          side ? -0.25 : end * (a / 2 - armW / 2 - 0.02),
+          b / 2 + armH / 2 - 0.02,
+          side ? end * (d / 2 - armW / 2 - 0.02) : 0.25,
+          side ? a - 0.58 : armW,
           armH,
-          side ? armW : d - 0.08,
-          0.14,
+          side ? armW : d - 0.58,
+          0.13,
         );
       }
-      const insetStart = hasArm[0] ? armW : 0;
-      const insetEnd = hasArm[1] ? armW : 0;
+      const insetStart = hasArm[0] ? armW + 0.02 : 0;
+      const insetEnd = hasArm[1] ? armW + 0.02 : 0;
       const span = len - insetStart - insetEnd;
       const centerShift = (insetStart - insetEnd) / 2;
       const n = Math.max(1, Math.round(span / 2.1));

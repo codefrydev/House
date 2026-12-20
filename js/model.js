@@ -326,7 +326,7 @@ export function model(c) {
     const { x, z, y, head, f, axis, width: w, kind, id } = o,
       along = axis === 'X';
     const dims = (a, b, d) => (along ? [a, b, d] : [d, b, a]);
-    add(f, 'Structure', f ? 9 : 7, 'Lintel', [x, head + 0.25, z], dims(w + 1, 0.5, 0.49), 0xa1aab4);
+    add(f, 'Structure', f ? 9 : 7, 'Lintel', [x, head + 0.27, z], dims(w + 0.8, 0.48, 0.42), 0xa1aab4);
     if (kind === 'Window') {
       add(
         f,
@@ -345,7 +345,7 @@ export function model(c) {
       ? [-1, 1]
       : [(x < 19 && z < 9) || (x > 30 && z < 15) || (x < 15 && z > 35) || (x > 24 && z > 35) ? -1 : 1]) {
       const len = w === 5 ? w / 2 : w;
-      const hinge = [x + (along ? (side * w) / 2 : 0), y + 3.5, z + (along ? 0 : (side * w) / 2)];
+      const hinge = [x + (along ? (side * w) / 2 : 0), y + 3.52, z + (along ? 0 : (side * w) / 2)];
       const sign = along ? (z < 20 || z > 45 || z === 40.83 ? -1 : 1) : x < 15 ? -1 : 1;
       const leaf = add(
         f,
@@ -353,7 +353,7 @@ export function model(c) {
         12,
         'Door',
         hinge,
-        [len - 0.04, 6.92, 0.14],
+        [len - 0.04, 6.88, 0.14],
         matWoodMed,
         'box',
         true,
@@ -463,7 +463,7 @@ export function model(c) {
   ]) {
     const side = x < 19 ? 1 : -1;
     add(0, 'Finishes', 12, 'Backsplash', [x - side * 0.96, 3.96, z], [0.08, 0.32, 4.15], 0x9bb8ad);
-    for (const dz of x < 19 ? [3.13] : [-3.07, 3.08])
+    for (const dz of x < 19 ? [-2.9] : [-3.07, 3.08])
       furniture(0, 'Wall cabinet', [x < 19 ? 1.36 : 36.64, 7.24, z + dz], [1.22, 2.5, 1.42], oak, 'box');
   }
   for (const z of [22, 24.2, 26.4])

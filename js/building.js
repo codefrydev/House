@@ -617,7 +617,7 @@ export function network() {
       fan.paths.push(
         route(r.id + ' duct', 'Air', [fan.pos, [hobX, 8.8, hobZ], [left ? 0 : plot.width, 8.8, hobZ]], f),
       );
-      device(r, 'Fridge', [left ? 1.715 : 28.5, h + 2.93, left ? 13.35 : 20.5], 'Appliances');
+      device(r, 'Fridge', [left ? 1.715 : 28.5, h + 2.93, left ? 20.15 : 20.5], 'Appliances');
       light('Counter', a, h + 8.7, c, 'Spot');
     }
     if (name === 'Foyer') light('Entry', 19, h + 7.8, 48.4, 'Sconce', true);
