@@ -1,2 +1,18 @@
+# Reference images
 IMG_2682.PNG
 IMG_2683.PNG
+
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Editors & logs
+.vscode/
+.idea/
+*.log

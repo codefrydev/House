@@ -7,6 +7,7 @@ Outputs:
 Scale: 1:100 in millimeters (1 ft = 3.048 mm -> 115.8 mm x 182.4 mm).
 """
 
+import os
 import struct
 import numpy as np
 
@@ -579,7 +580,8 @@ def build_furniture(b: STLBuilder):
 
 
 if __name__ == "__main__":
-    out_dir = "/Users/codefrydev/Desktop/SourceCode/House"
+    out_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "stl")
+    os.makedirs(out_dir, exist_ok=True)
 
     struct_builder = STLBuilder()
     build_structure(struct_builder)
