@@ -252,7 +252,7 @@ def build_structure(b: STLBuilder):
 
     # 4. Left Wing: Kitchen 2 (6'-6" x 9'-0" at top) & Puja Room (4'-6" x 5'-0" at bottom)
     # Kitchen 2 (x = 0.75..7.25, y = 12.25..21.25)
-    b.add_wall_y(7.25, 7.75, 12.25, 21.75, [(18.2, 20.7, BASE_H, DOOR_H)])
+    b.add_wall_y(7.25, 7.75, 12.25, 21.75, [(18.75, 21.25, BASE_H, DOOR_H)])
     b.add_wall_x(EXT_T, 7.25, 21.25, 21.75)
 
     # Puja Room (x = 0.75..5.25, y = 30.58..35.58) — shares bottom wall with Bed 1

@@ -339,13 +339,13 @@ addBox(doorsGroup, 16.5, HOUSE_D - 2.3, BASE_H, 16.75, HOUSE_D - 0.1, DOOR_H, ma
 addBox(doorsGroup, 21.25, HOUSE_D - 2.3, BASE_H, 21.5, HOUSE_D - 0.1, DOOR_H, matWoodDark);
 
 // Interior Door Leaves (open into rooms so every doorway is clearly visible)
-addBox(doorsGroup, 13.55, 9.4, BASE_H, 13.75, 11.75, DOOR_H, matWoodDark);   // Bed 3 D2 (hinged at right corner)
-addBox(doorsGroup, 24.25, 9.4, BASE_H, 24.45, 11.75, DOOR_H, matWoodDark);    // Bed 4 D1 (hinged at left corner)
+addBox(doorsGroup, 8.75, 11.55, BASE_H, 11.25, 11.75, DOOR_H, matWoodDark);  // Bed 3 D2 (flush against wall)
+addBox(doorsGroup, 26.75, 11.55, BASE_H, 29.25, 11.75, DOOR_H, matWoodDark); // Bed 4 D1 (flush against wall)
 addBox(doorsGroup, 14.75, 5.5, BASE_H, 14.95, 7.83, DOOR_H, matWoodDark);    // Att Toilet 1 D3
 addBox(doorsGroup, 23.05, 5.5, BASE_H, 23.25, 7.83, DOOR_H, matWoodDark);    // Att Toilet 2 D3
 addBox(doorsGroup, 31.25, 12.6, BASE_H, 33.6, 12.8, DOOR_H, matWoodDark);    // Common Toilet D3
-addBox(doorsGroup, 4.9, 18.2, BASE_H, 7.25, 18.4, DOOR_H, matWoodDark);       // Kitchen 2 D2 (on right wall, opening inward)
-addBox(doorsGroup, 11.0, 36.08, BASE_H, 11.2, 38.5, DOOR_H, matWoodDark);    // Bed 1 D1
+addBox(doorsGroup, 4.75, 21.05, BASE_H, 7.25, 21.25, DOOR_H, matWoodDark);      // Kitchen 2 D2 (flush against bottom wall)
+addBox(doorsGroup, 13.55, 36.08, BASE_H, 13.75, 38.58, DOOR_H, matWoodDark); // Bed 1 D1 (flush against right wall)
 addBox(doorsGroup, 24.25, 36.08, BASE_H, 24.45, 38.58, DOOR_H, matWoodDark);   // Bed 2 D1 (horizontal door, hinged at left)
 
 // 3. Interior Walls
@@ -366,7 +366,7 @@ addWallY(23.25, 23.75, 12.25, 14.0, matIntWall);
 // Left Wing: Kitchen 2 (6'-6" x 9'-0" at top) & Puja Room (4'-6" x 5'-0" at bottom)
 addWallyPuja();
 function addWallyPuja() {
-  addWallY(7.25, 7.75, 12.25, 21.75, matIntWall, [[18.2, 20.7, BASE_H, DOOR_H]]);
+  addWallY(7.25, 7.75, 12.25, 21.75, matIntWall, [[18.75, 21.25, BASE_H, DOOR_H]]);
   addWallX(EXT_T, 7.25, 21.25, 21.75, matIntWall);
   addWallX(EXT_T, 5.25, 30.08, 30.58, matIntWall);
   addWallY(5.25, 5.75, 30.08, 35.58, matIntWall, [[31.0, 34.8, BASE_H, DOOR_H + 0.5]]);
