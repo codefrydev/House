@@ -516,8 +516,8 @@ addBox(furnitureGroup, 28.5, 25.8, BASE_H, 35.0, 28.0, BASE_H + 2.8, matCounter)
 addBox(furnitureGroup, 29.5, 19.4, BASE_H, 32.4, 21.6, BASE_H + 2.8, matCounter);
 
 // Living / Dining (open south toward TV/foyer wall, west toward fireplace)
-addBox(furnitureGroup, 10.5, 19.0, BASE_H, 15.0, 21.4, BASE_H + 2.3, matSofa);
-addBox(furnitureGroup, 14.5, 21.6, BASE_H, 17.0, 26.8, BASE_H + 2.3, matSofa);
+addBox(furnitureGroup, 10.5, 19.0, BASE_H, 15.0, 21.4, BASE_H + 1.1, matSofa);
+addBox(furnitureGroup, 14.5, 21.6, BASE_H, 17.0, 26.8, BASE_H + 1.1, matSofa);
 addBox(furnitureGroup, 11.6, 22.8, BASE_H, 13.6, 25.6, BASE_H + 1.3, matWoodDark);
 // TV Console & Wall-Mounted TV centered on sofa axis along solid Bedroom 1 / foyer wall
 addBox(furnitureGroup, 10.5, 34.2, BASE_H, 15.0, 35.5, BASE_H + 1.8, matWoodDark);
@@ -698,7 +698,7 @@ addF2Bed(30.8, 39.0, 37.0, 44.5, 'right', matBedGold);
 addBox(f2FurnitureGroup, 24.5, 41.0, f2Floor, 26.5, 46.8, f2Floor + 6.5, matWoodDark);
 addBox(f2FurnitureGroup, 27.5, 29.0, f2Floor, 35.0, 31.1, f2Floor + 2.5, matWoodMed);
 // F2 Lounge sofa + coffee table
-addBox(f2FurnitureGroup, 11.0, 20.0, f2Floor, 17.5, 22.4, f2Floor + 2.3, matSofa);
+addBox(f2FurnitureGroup, 11.0, 20.0, f2Floor, 17.5, 22.4, f2Floor + 1.1, matSofa);
 addBox(f2FurnitureGroup, 12.2, 23.6, f2Floor, 16.2, 26.2, f2Floor + 1.3, matWoodDark);
 // F2 Toilets
 addBox(f2FurnitureGroup, 16.8, 4.2, f2Floor, 18.6, 5.8, f2Floor + 1.5, matWhite);

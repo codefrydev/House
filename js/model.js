@@ -184,21 +184,25 @@ export function model(c) {
         );
       } else if (a === matSofa) {
         kind = 'Sofa';
-        m.geometry = new RoundedBoxGeometry(w, h, d, 2, 0.32);
+        m.geometry = new RoundedBoxGeometry(w, h, d, 2, 0.18);
         const side = d > w;
         furniture(
           f,
           'Backrest',
-          [x + (side ? w / 2 - 0.28 : 0), y + 1, z - (side ? 0 : d / 2 - 0.28)],
-          side ? [0.51, 2, d - 0.08] : [w - 0.08, 2, 0.51],
-          0x98836b,
+          [x + (side ? w / 2 - 0.28 : 0), y + 0.9, z - (side ? 0 : d / 2 - 0.28)],
+          side ? [0.54, 2.2, d - 0.08] : [w - 0.08, 2.2, 0.54],
+          0xa8947b,
         );
         for (const offset of [-1, 1])
           furniture(
             f,
             'Cushion',
-            [x + (side ? 0.53 : offset * w * 0.28), y + 1.6, z + (side ? offset * d * 0.28 : -0.54)],
-            [1.05, 1, 0.95],
+            [
+              x + (side ? w / 2 - 0.76 : offset * w * 0.26),
+              y + 1.29,
+              z + (side ? offset * d * 0.26 : -d / 2 + 0.76),
+            ],
+            side ? [0.38, 0.88, 0.98] : [0.98, 0.88, 0.38],
             offset > 0 ? 0x55746a : 0xc07852,
           );
       } else if (h > 6 || (a === matCounter && h > 2.6)) {

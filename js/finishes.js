@@ -190,21 +190,76 @@ export function finish(c, w) {
     }
     if (k === 'Sofa') {
       const side = d > a;
-      const n = Math.round(Math.max(a, d) / 2.1);
+      const legH = 0.26;
+      const deckH = b - legH;
+      m.geometry = new RoundedBoxGeometry(a, deckH, d, 2, 0.14).translate(0, legH / 2, 0);
+      for (const sx of [-1, 1])
+        for (const sz of [-1, 1])
+          detail(
+            m,
+            new T.CylinderGeometry(0.08, 0.055, legH + 0.04, 10),
+            walnut,
+            sx * (a / 2 - 0.25),
+            -b / 2 + (legH + 0.04) / 2,
+            sz * (d / 2 - 0.25),
+          );
+      const len = side ? d : a;
+      const armW = 0.42;
+      const armH = 1.45;
+      const hasArm = [-1, 1].map((end) => {
+        const ex = side ? x : x + end * (a / 2);
+        const ez = side ? z + end * (d / 2) : z;
+        return !w.entries.some(
+          (other) =>
+            other !== e &&
+            other.info.kind === 'Sofa' &&
+            other.info.f === i.f &&
+            Math.abs(other.info.pos[0] - ex) < (other.info.size[0] + (side ? a : 0)) / 2 + 0.6 &&
+            Math.abs(other.info.pos[2] - ez) < (other.info.size[2] + (side ? 0 : d)) / 2 + 0.6,
+        );
+      });
+      for (let idx = 0; idx < 2; idx++) {
+        if (!hasArm[idx]) continue;
+        const end = idx === 0 ? -1 : 1;
+        piece(
+          m,
+          cloth(0xc8b9a3),
+          side ? 0 : end * (a / 2 - armW / 2),
+          -b / 2 + legH + armH / 2,
+          side ? end * (d / 2 - armW / 2) : 0,
+          side ? a - 0.08 : armW,
+          armH,
+          side ? armW : d - 0.08,
+          0.14,
+        );
+      }
+      const insetStart = hasArm[0] ? armW : 0;
+      const insetEnd = hasArm[1] ? armW : 0;
+      const span = len - insetStart - insetEnd;
+      const centerShift = (insetStart - insetEnd) / 2;
+      const n = Math.max(1, Math.round(span / 2.1));
       for (let j = 0; j < n; j++) {
         const t = (j + 0.5) / n - 0.5;
         piece(
           m,
           cloth(0xe4d1b1),
-          side ? -0.22 : a * t,
-          1.2,
-          side ? d * t : 0.19,
-          side ? a - 0.48 : a / n - 0.03,
-          0.27,
-          side ? d / n - 0.03 : d - 0.43,
-          0.125,
+          side ? -0.22 : centerShift + span * t,
+          b / 2 + 0.16,
+          side ? centerShift + span * t : 0.22,
+          side ? a - 0.52 : span / n - 0.04,
+          0.36,
+          side ? span / n - 0.04 : d - 0.52,
+          0.13,
         );
       }
+    }
+    if (k === 'Backrest') {
+      m.geometry = new RoundedBoxGeometry(a, b, d, 2, 0.18);
+    }
+    if (k === 'Cushion') {
+      m.geometry = new RoundedBoxGeometry(a, b, d, 2, 0.12);
+      if (d > a) m.rotation.z = -0.22;
+      else m.rotation.x = -0.22;
     }
     if (k === 'Bed') {
       piece(m, oak, 0, -0.49, 0, a + 0.05, 0.44, d + 0.05, 0.09);
