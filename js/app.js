@@ -757,19 +757,15 @@ const matXraySteel = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness
 const matXrayFooting = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85, side: THREE.DoubleSide });
 const matXrayDim = new THREE.MeshStandardMaterial({ color: 0x334155, transparent: true, opacity: 0.14, depthWrite: false });
 
-// 22 Structural RCC Columns (9" x 12" embedded inside wall intersections — max span <= 18'-6", zero floating columns)
+// 16 Structural RCC Columns (9" x 12" in clean 4x4 orthogonal grid — zero floating columns in Floor 2 hall)
 const colCoords = [
   // Row 1: Back exterior wall (y = 0.375)
   [0.375, 0.375], [14.0, 0.375], [24.0, 0.375], [37.625, 0.375],
   // Row 2: Back row interior wall (y = 12.0)
   [0.375, 12.0], [14.0, 12.0], [24.0, 12.0], [37.625, 12.0],
-  // Row 3: Middle wing wall corners (Kitchen 2 at y=21.5, Common Toilet/Kit 1 at y=19.0, Kit 1/Study at y=28.5)
-  [0.375, 21.5], [7.5, 21.5], [27.0, 19.0], [27.0, 28.5], [37.625, 28.5],
-  // Staircase corner (embedded in wall x=14.0, breaks 23'-10" Living Hall span down to 18'-4")
-  [14.0, 30.33],
-  // Row 4: Front-row interior wall (y = 35.83)
+  // Row 3: Front-row interior wall (y = 35.83)
   [0.375, 35.83], [14.0, 35.83], [24.0, 35.83], [37.625, 35.83],
-  // Row 5: Front exterior wall (y = 47.455)
+  // Row 4: Front exterior wall (y = 47.455)
   [0.375, 47.455], [14.0, 47.455], [24.0, 47.455], [37.625, 47.455],
 ];
 const colMeshes = [];
@@ -815,10 +811,10 @@ beamSegments.forEach(([x0, y0, x1, y1]) => {
   const angle = -Math.atan2(dy, dx);
   const isNS = Math.abs(dx) < 0.01;
   const zStep = isNS ? 0.015 : 0.0; // Prevent coplanar top-face Z-fighting at beam intersections
-  // Roof/Tie Beam (Ground Floor)
-  const geoTop = new THREE.BoxGeometry(len, 0.6, 0.6);
+  // Roof/Tie Beam (9" x 15" deep RCC girder for 23'-10" middle span, Ground Floor)
+  const geoTop = new THREE.BoxGeometry(len, 1.25, 0.75);
   const mTop = new THREE.Mesh(geoTop, matXraySteel);
-  mTop.position.set((x0 + x1) / 2, WALL_H + 0.1 + zStep, (y0 + y1) / 2);
+  mTop.position.set((x0 + x1) / 2, WALL_H - 0.225 + zStep, (y0 + y1) / 2);
   mTop.rotation.y = angle;
   mTop.castShadow = true;
   mTop.receiveShadow = true;
@@ -826,7 +822,7 @@ beamSegments.forEach(([x0, y0, x1, y1]) => {
   colMeshes.push(mTop);
   // Second Floor Roof Beam
   const mTop2 = new THREE.Mesh(geoTop, matXraySteel);
-  mTop2.position.set((x0 + x1) / 2, WALL_H + 9.6 + zStep, (y0 + y1) / 2);
+  mTop2.position.set((x0 + x1) / 2, WALL_H + 9.275 + zStep, (y0 + y1) / 2);
   mTop2.rotation.y = angle;
   mTop2.castShadow = true;
   mTop2.receiveShadow = true;
@@ -875,10 +871,10 @@ function computeExactBOQ() {
   const bricksCount = Math.round(brickVol * 13.5 * 1.05);
 
   // Real civil RCC Concrete (M20 1:1.5:3):
-  // GF: 22 footings (440) + plinth beams (195) + 22 cols (173) + GF/Parking PCC (750) + lintels (59) + roof slab/beams (916) + stair (95) = 2628 cu.ft
-  // F2: 22 cols (157) + lintels (52) + F2 slab/beams (916) + stair (95) = 1220 cu.ft
+  // GF: 16 footings (320) + plinth beams (195) + 16 cols (126) + GF/Parking PCC (750) + lintels (59) + roof slab/beams (916) + stair (95) = 2461 cu.ft
+  // F2: 16 cols (114) + lintels (52) + F2 slab/beams (916) + stair (95) = 1177 cu.ft
   // Mumty slab: 45 cu.ft
-  const concreteCuFt = 2628 + (hasF2 ? 1220 : 0) + (hasMumty ? 45 : 0);
+  const concreteCuFt = 2461 + (hasF2 ? 1177 : 0) + (hasMumty ? 45 : 0);
   const concreteM3 = concreteCuFt * 0.0283168;
 
   // M20 dry volume (1.54x) + 1:6 Brick Mortar (25% of brickVol * 1.33 dry)
@@ -910,7 +906,7 @@ function updateMaterialEstimate() {
   const rows = [
     { key: 'brick', color: '#b94e38', label: 'Bricks (9"/6")', val: `${b.bricksCount.toLocaleString()} pcs (${b.brickVol} ft³)` },
     { key: 'concrete', color: '#64748b', label: 'Concrete (M20)', val: `${b.concreteCuFt.toLocaleString()} ft³ (${b.concreteM3} m³)` },
-    { key: 'steel', color: '#eab308', label: '22 RCC Cols / Steel', val: `${b.steelTons} Tons TMT` },
+    { key: 'steel', color: '#eab308', label: '16 RCC Cols / Steel', val: `${b.steelTons} Tons TMT` },
     { key: 'all', color: '#94a3b8', label: 'Cement (50 kg)', val: `${b.cementBags} bags` },
     { key: 'all', color: '#94a3b8', label: 'River Sand', val: `${b.sandCuFt.toLocaleString()} ft³` },
     { key: 'all', color: '#94a3b8', label: 'Gravel (20 mm)', val: `${b.gravelCuFt.toLocaleString()} ft³` },
