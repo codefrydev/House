@@ -287,12 +287,12 @@ def build_structure(b: STLBuilder):
     b.add_wall_y(26.75, 27.25, 28.75, 36.08)            # Study Nook left wall
     b.add_wall_x(24.25, 26.75, 35.58, 36.08, [(24.25, 26.75, BASE_H, DOOR_H)])  # Horizontal D1 doorway
 
-    # 7. Front Parking Boundary Walls & Planters
+    # 7. Front Parking Boundary Walls, Driveway Gate (aligned to 15'-0" parking bay x=22.0..37.4) & Planters
     WALL_LOW_H = PATIO_H + 2.2
     b.add_box(0.0, HOUSE_D, PATIO_H, 0.6, PLOT_D, WALL_LOW_H)           # Left wall
     b.add_box(PLOT_W - 0.6, HOUSE_D, PATIO_H, PLOT_W, PLOT_D, WALL_LOW_H) # Right wall
-    b.add_box(0.0, PLOT_D - 0.6, PATIO_H, 13.5, PLOT_D, WALL_LOW_H)    # Front-left wall
-    b.add_box(24.0, PLOT_D - 0.6, PATIO_H, PLOT_W, PLOT_D, WALL_LOW_H) # Front-right wall
+    b.add_box(0.0, PLOT_D - 0.6, PATIO_H, 22.0, PLOT_D, WALL_LOW_H)    # Front-left wall
+    b.add_box(PLOT_W - 0.6, PLOT_D - 0.6, PATIO_H, PLOT_W, PLOT_D, WALL_LOW_H) # Front-right pier
     # Left planter curb
     b.add_box(0.6, HOUSE_D, PATIO_H, 2.2, PLOT_D - 0.6, PATIO_H + 0.8)
 
@@ -338,47 +338,11 @@ def build_roof(b: STLBuilder):
     b.add_box(ix1 - lip_t, iy1 - lug_len, 0.0, ix1, iy1 - lip_t, lip_h)
 
 
-def build_stair_house(b: STLBuilder):
-    """
-    Separate, reusable Stair House (Mumty) module.
-    Snaps onto the 6'-0" x 11'-0" stairwell opening on Floor 1's roof today,
-    and lifts off to snap onto Floor 2's roof when you construct the Second Floor.
-    """
-    sx0, sy0, sx1, sy1 = 14.25, 30.08, 17.25, 40.58
-    lip_h = 0.50
-    lip_t = 0.35
-    clr = 0.15  # ~0.46 mm print clearance inside stairwell opening
-
-    mx0, my0, mx1, my1 = sx0 - 0.5, sy0 - 0.5, sx1 + 0.5, sy1 + 0.5
-    mumty_h = lip_h + 7.5
-    mumty_door_h = lip_h + 6.5
-
-    # Underside 4-corner alignment lugs (fit inside stairwell opening 14.25..20.25 x 30.08..41.08)
-    ux0, uy0, ux1, uy1 = sx0 + clr, sy0 + clr, sx1 - clr, sy1 - clr
-    lug = 1.4
-    b.add_box(ux0, uy0, 0.0, ux0 + lug, uy0 + lip_t, lip_h)
-    b.add_box(ux0, uy0 + lip_t, 0.0, ux0 + lip_t, uy0 + lug, lip_h)
-    b.add_box(ux1 - lug, uy0, 0.0, ux1, uy0 + lip_t, lip_h)
-    b.add_box(ux1 - lip_t, uy0 + lip_t, 0.0, ux1, uy0 + lug, lip_h)
-    b.add_box(ux0, uy1 - lip_t, 0.0, ux0 + lug, uy1, lip_h)
-    b.add_box(ux0, uy1 - lug, 0.0, ux0 + lip_t, uy1 - lip_t, lip_h)
-    b.add_box(ux1 - lug, uy1 - lip_t, 0.0, ux1, uy1, lip_h)
-    b.add_box(ux1 - lip_t, uy1 - lug, 0.0, ux1, uy1 - lip_t, lip_h)
-
-    # Mumty walls + front terrace door
-    b.add_wall_x(mx0, mx1, my0, my0 + 0.5, z_bot=lip_h, z_top=mumty_h)
-    b.add_wall_y(mx0, mx0 + 0.5, my0 + 0.5, my1 - 0.5, z_bot=lip_h, z_top=mumty_h)
-    b.add_wall_y(mx1 - 0.5, mx1, my0 + 0.5, my1 - 0.5, z_bot=lip_h, z_top=mumty_h)
-    b.add_wall_x(mx0, mx1, my1 - 0.5, my1, [(14.5, 17.5, lip_h, mumty_door_h)], z_bot=lip_h, z_top=mumty_h)
-    # Mumty roof cap
-    b.add_box(mx0 - 0.4, my0 - 0.4, mumty_h, mx1 + 0.4, my1 + 0.4, mumty_h + 0.6)
-
-
 def build_floor2(b: STLBuilder):
     """
     Stackable Second Floor module (sits on Ground Floor walls, accepts house_roof.stl on top).
-    Includes underside 4-corner alignment lugs, stairwell opening, upper bedrooms, lounge,
-    staircase continuing to roof, and recessed front balcony over the entrance foyer.
+    Includes underside 4-corner alignment lugs, chimney chase cutout, upper bedrooms, lounge,
+    and recessed front balcony over the entrance foyer.
     """
     slab_t = 0.9
     lip_h = 0.55
@@ -391,8 +355,12 @@ def build_floor2(b: STLBuilder):
     f2_vent_sill = slab_t + 5.0
     f2_vent_head = slab_t + 7.0
 
-    # Solid Floor 2 slab (flush 38'-0" x 47'-10" footprint, zero overhang)
-    b.add_box(0.0, 0.0, 0.0, PLOT_W, HOUSE_D, slab_t)
+    # Floor 2 slab split around chimney chase cutout (x=0.75..2.45, y=24.25..27.75)
+    cx0, cy0, cx1, cy1 = 0.75, 24.25, 2.45, 27.75
+    b.add_box(0.0, 0.0, 0.0, PLOT_W, cy0, slab_t)
+    b.add_box(0.0, cy1, 0.0, PLOT_W, HOUSE_D, slab_t)
+    b.add_box(0.0, cy0, 0.0, cx0, cy1, slab_t)
+    b.add_box(cx1, cy0, 0.0, PLOT_W, cy1, slab_t)
 
     # 4 corner L-shaped alignment lugs on underside (-lip_h .. 0.0)
     ix0, iy0 = EXT_T + clearance, EXT_T + clearance
@@ -556,7 +524,3 @@ if __name__ == "__main__":
     floor2_builder = STLBuilder()
     build_floor2(floor2_builder)
     floor2_builder.write_stl(f"{out_dir}/house_floor2.stl")
-
-    stair_house_builder = STLBuilder()
-    build_stair_house(stair_house_builder)
-    stair_house_builder.write_stl(f"{out_dir}/house_stair_house.stl")

@@ -167,7 +167,6 @@ const furnitureGroup = new THREE.Group();
 const doorsGroup = new THREE.Group();
 const floor2Group = new THREE.Group();
 const roofGroup = new THREE.Group();
-const mumtyGroup = new THREE.Group();
 const columnsGroup = new THREE.Group();
 const labelsGroup = new THREE.Group();
 
@@ -177,12 +176,10 @@ rootGroup.add(furnitureGroup);
 rootGroup.add(doorsGroup);
 floor2Group.visible = false;
 roofGroup.visible = false;
-mumtyGroup.visible = false;
 columnsGroup.visible = false;
 scene.add(rootGroup);
 scene.add(floor2Group);
 scene.add(roofGroup);
-scene.add(mumtyGroup);
 scene.add(columnsGroup);
 labelsGroup.visible = true;
 scene.add(labelsGroup);
@@ -388,12 +385,12 @@ addWallY(23.75, 24.25, 35.58, HOUSE_D - EXT_T, matIntWall);
 addWallY(26.75, 27.25, 28.75, 36.08, matIntWall);
 addWallX(24.25, 26.75, 35.58, 36.08, matIntWall, [[24.25, 26.75, BASE_H, DOOR_H]]);
 
-// Front Boundary Walls & Planters
+// Front Boundary Walls, Driveway Gate (aligned to 15'-0" parking bay x=22.0..37.4) & Planters
 const WALL_LOW_H = PATIO_H + 2.2;
 addBox(structureGroup, 0, HOUSE_D, PATIO_H, 0.6, PLOT_D, WALL_LOW_H, matIntWall);
 addBox(structureGroup, PLOT_W - 0.6, HOUSE_D, PATIO_H, PLOT_W, PLOT_D, WALL_LOW_H, matIntWall);
-addBox(structureGroup, 0, PLOT_D - 0.6, PATIO_H, 13.5, PLOT_D, WALL_LOW_H, matIntWall);
-addBox(structureGroup, 24.0, PLOT_D - 0.6, PATIO_H, PLOT_W, PLOT_D, WALL_LOW_H, matIntWall);
+addBox(structureGroup, 0, PLOT_D - 0.6, PATIO_H, 22.0, PLOT_D, WALL_LOW_H, matIntWall);
+addBox(structureGroup, PLOT_W - 0.6, PLOT_D - 0.6, PATIO_H, PLOT_W, PLOT_D, WALL_LOW_H, matIntWall);
 addBox(structureGroup, 0.6, HOUSE_D, PATIO_H, 2.2, PLOT_D - 0.6, PATIO_H + 0.8, matSlab);
 
 // 4. Furniture & Car
@@ -494,16 +491,22 @@ const f2WinSill = f2Floor + 2.5;
 const f2WinHead = f2Floor + 7.0;
 const f2VentSill = f2Floor + 5.0;
 const f2VentHead = f2Floor + 7.0;
-// Solid Floor 2 slab (no stairwell void)
-addBox(floor2Group, 0, 0, f2Base, PLOT_W, HOUSE_D, f2Floor, matSlab);
+// Floor 2 slab split around chimney chase cutout (x=0.75..2.45, y=24.25..27.75)
+const cx0 = 0.75, cy0 = 24.25, cx1 = 2.45, cy1 = 27.75;
+addBox(floor2Group, 0, 0, f2Base, PLOT_W, cy0, f2Floor, matSlab);
+addBox(floor2Group, 0, cy1, f2Base, PLOT_W, HOUSE_D, f2Floor, matSlab);
+addBox(floor2Group, 0, cy0, f2Base, cx0, cy1, f2Floor, matSlab);
+addBox(floor2Group, cx1, cy0, f2Base, PLOT_W, cy1, f2Floor, matSlab);
 
-// Floor 2 finishes (cleanly above f2Floor slab with zero Z-fighting)
+// Floor 2 finishes (cleanly above f2Floor slab with zero Z-fighting and no overlap over chimney)
 addBox(floor2Group, 0.75, 0.75, f2Floor + 0.02, 13.75, 11.75, f2Floor + 0.06, matWoodFloor);
 addBox(floor2Group, 24.25, 0.75, f2Floor + 0.02, 37.25, 11.75, f2Floor + 0.06, matWoodFloor);
 addBox(floor2Group, 0.75, 36.08, f2Floor + 0.02, 13.75, 47.08, f2Floor + 0.06, matWoodFloor);
 addBox(floor2Group, 24.25, 35.58, f2Floor + 0.02, 37.25, 47.08, f2Floor + 0.06, matWoodFloor);
 addBox(floor2Group, 14.25, 0.75, f2Floor + 0.02, 23.75, 7.83, f2Floor + 0.06, matBathFloor);
-addBox(floor2Group, 0.75, 12.25, f2Floor + 0.02, 37.25, 35.58, f2Floor + 0.06, matMarble);
+addBox(floor2Group, 0.75, 12.25, f2Floor + 0.02, 37.25, cy0, f2Floor + 0.06, matMarble);
+addBox(floor2Group, cx1, cy0, f2Floor + 0.02, 37.25, cy1, f2Floor + 0.06, matMarble);
+addBox(floor2Group, 0.75, cy1, f2Floor + 0.02, 37.25, 35.58, f2Floor + 0.06, matMarble);
 addBox(floor2Group, 14.25, 35.58, f2Floor + 0.02, 23.75, 47.08, f2Floor + 0.06, matMarble); // F2 Lounge + Balcony
 
 function addF2WallX(x0, x1, y0, y1, mat, ops = [], zBot = f2Floor, zTop = f2Top) {
@@ -570,9 +573,8 @@ addF2WallY(23.75, 24.25, 35.58, HOUSE_D - EXT_T, matIntWall);
 addF2WallY(26.75, 27.25, 28.75, 36.08, matIntWall);
 addF2WallX(24.25, 26.75, 35.58, 36.08, matIntWall, [[24.25, 26.75, f2Floor, f2Door]]);
 
-// 4c. Removable Roof (sits cleanly on top of walls at WALL_H with stairwell opening & stair room)
+// 4c. Removable Roof (sits cleanly on top of walls at WALL_H)
 const matRoof = new THREE.MeshStandardMaterial({ color: 0x3f4756, roughness: 0.72 });
-const matMumty = new THREE.MeshStandardMaterial({ color: 0xe2dfd7, roughness: 0.8 });
 const eave = 0.6;
 const slabT = 0.9;
 const lipH = 0.55;
@@ -598,31 +600,7 @@ addBox(roofGroup, ix1 - lipT, iy0 + lipT, WALL_H - lipH, ix1, iy0 + lugLen, WALL
 addBox(roofGroup, ix0, iy1 - lipT, WALL_H - lipH, ix0 + lugLen, iy1, WALL_H, matRoof);
 addBox(roofGroup, ix0, iy1 - lugLen, WALL_H - lipH, ix0 + lipT, iy1 - lipT, WALL_H, matRoof);
 addBox(roofGroup, ix1 - lugLen, iy1 - lipT, WALL_H - lipH, ix1, iy1, WALL_H, matRoof);
-addBox(roofGroup, ix1 - lipT, iy1 - lugLen, WALL_H - lipH, ix1, iy1 - lipT, WALL_H, matRoof);
-
-// 4d. Reusable Stair House (Mumty) — snaps onto stairwell opening of Floor 1 or Floor 2 roof
-const sx0 = 14.25, sy0 = 30.08, sx1 = 17.25, sy1 = 40.58;
-const mx0 = sx0 - 0.5, my0 = sy0 - 0.5, mx1 = sx1 + 0.5, my1 = sy1 + 0.5;
-const mumtyH = roofTop + 7.5;
-const mumtyDoorH = roofTop + 6.5;
-const ux0 = sx0 + clr, uy0 = sy0 + clr, ux1 = sx1 - clr, uy1 = sy1 - clr;
-const mLug = 1.4, mLipH = 0.50, mLipT = 0.35;
-addBox(mumtyGroup, ux0, uy0, roofTop - mLipH, ux0 + mLug, uy0 + mLipT, roofTop, matMumty);
-addBox(mumtyGroup, ux0, uy0 + mLipT, roofTop - mLipH, ux0 + mLipT, uy0 + mLug, roofTop, matMumty);
-addBox(mumtyGroup, ux1 - mLug, uy0, roofTop - mLipH, ux1, uy0 + mLipT, roofTop, matMumty);
-addBox(mumtyGroup, ux1 - mLipT, uy0 + mLipT, roofTop - mLipH, ux1, uy0 + mLug, roofTop, matMumty);
-addBox(mumtyGroup, ux0, uy1 - mLipT, roofTop - mLipH, ux0 + mLug, uy1, roofTop, matMumty);
-addBox(mumtyGroup, ux0, uy1 - mLug, roofTop - mLipH, ux0 + mLipT, uy1 - mLipT, roofTop, matMumty);
-addBox(mumtyGroup, ux1 - mLug, uy1 - mLipT, roofTop - mLipH, ux1, uy1, roofTop, matMumty);
-addBox(mumtyGroup, ux1 - mLipT, uy1 - mLug, roofTop - mLipH, ux1, uy1 - mLipT, roofTop, matMumty);
-
-addBox(mumtyGroup, mx0, my0, roofTop, mx1, my0 + 0.5, mumtyH, matMumty);
-addBox(mumtyGroup, mx0, my0 + 0.5, roofTop, mx0 + 0.5, my1 - 0.5, mumtyH, matMumty);
-addBox(mumtyGroup, mx1 - 0.5, my0 + 0.5, roofTop, mx1, my1 - 0.5, mumtyH, matMumty);
-addBox(mumtyGroup, mx0, my1 - 0.5, roofTop, 14.5, my1, mumtyH, matMumty);
-addBox(mumtyGroup, 14.5, my1 - 0.5, mumtyDoorH, 17.5, my1, mumtyH, matMumty);
-addBox(mumtyGroup, 17.5, my1 - 0.5, roofTop, mx1, my1, mumtyH, matMumty);
-addBox(mumtyGroup, mx0 - 0.4, my0 - 0.4, mumtyH, mx1 + 0.4, my1 + 0.4, mumtyH + 0.6, matRoof);
+addBox(roofGroup, ix1 - lipT, WALL_H - lipH, WALL_H, ix1, iy1 - lipT, WALL_H, matRoof);
 
 // 5. Room Labels
 const roomSpecs = [
@@ -814,7 +792,6 @@ function tagRole(mesh, role) {
 function computeExactBOQ() {
   const hasF2 = floor2Group.visible;
   const hasRoof = roofGroup.visible;
-  const hasMumty = mumtyGroup.visible;
 
   // Exact wall volume from 3D geometry (cu.ft)
   let brickVol = 0;
@@ -832,16 +809,33 @@ function computeExactBOQ() {
   };
   countGroupBricks(wallCutawayGroup);
   if (hasF2) countGroupBricks(floor2Group);
-  if (hasMumty) countGroupBricks(mumtyGroup);
 
   // Exact bricks: 13.5 bricks/cu.ft (standard modular + mortar) * 1.05 (5% wastage)
   const bricksCount = Math.round(brickVol * 13.5 * 1.05);
 
-  // Real civil RCC Concrete (M20 1:1.5:3):
-  // GF: 18 footings (360) + plinth beams (195) + 18 cols (142) + GF/Parking PCC (750) + lintels (59) + roof slab/beams (916) = 2422 cu.ft
-  // F2: 18 cols (128) + lintels (52) + F2 slab/beams (916) = 1096 cu.ft
-  // Mumty slab: 45 cu.ft
-  const concreteCuFt = 2422 + (hasF2 ? 1096 : 0) + (hasMumty ? 45 : 0);
+  // Dynamic civil RCC Concrete (M20 1:1.5:3) computed from actual frame & slab geometry:
+  const totalBeamLen = beamSegments.reduce((sum, [x0, y0, x1, y1]) => sum + Math.hypot(x1 - x0, y1 - y0), 0);
+  const gfBeamVol = beamSegments.reduce((sum, [x0, y0, x1, y1]) => {
+    const isNS = Math.abs(x1 - x0) < 0.01;
+    const h = (isNS && (Math.abs(x0 - 14.0) < 0.01 || Math.abs(x0 - 24.0) < 0.01)) ? 1.5 : 1.0;
+    return sum + Math.hypot(x1 - x0, y1 - y0) * 0.75 * h;
+  }, 0);
+  const gfFootings = colCoords.length * 4.0 * 4.0 * 1.25;
+  const gfCols = colCoords.length * 0.81 * 0.96 * (WALL_H + 0.45 + 1.73);
+  const plinthBeams = totalBeamLen * 0.85 * 0.81;
+  const gfPcc = PLOT_W * HOUSE_D * 0.5 + PLOT_W * (PLOT_D - HOUSE_D) * 0.4;
+  const gfLintels = 59;
+  const chimneyCutoutArea = 1.7 * 3.5;
+  const roofSlabVol = (PLOT_W * HOUSE_D) * 0.9;
+  const f2SlabVol = (PLOT_W * HOUSE_D - chimneyCutoutArea) * 0.9;
+  const f2Cols = colCoords.length * 0.81 * 0.96 * 9.5;
+  const f2Lintels = 52;
+
+  const concreteCuFt = Math.round(
+    gfFootings + plinthBeams + gfCols + gfPcc + gfLintels + gfBeamVol +
+    (hasRoof ? roofSlabVol : 0) +
+    (hasF2 ? (f2Cols + f2Lintels + gfBeamVol + f2SlabVol) : 0)
+  );
   const concreteM3 = concreteCuFt * 0.0283168;
 
   // M20 dry volume (1.54x) + 1:6 Brick Mortar (25% of brickVol * 1.33 dry)
@@ -853,7 +847,9 @@ function computeExactBOQ() {
   const sandCuFt = Math.round(((1.5 / 5.5) * dryConcM3 + (6 / 7) * dryMortarM3) / 0.0283168);
   const gravelCuFt = Math.round(((3 / 5.5) * dryConcM3) / 0.0283168);
 
-  const builtUpSqFt = hasF2 ? 3635 : 1818;
+  const gfArea = Math.round(PLOT_W * HOUSE_D);
+  const f2Area = Math.round(PLOT_W * HOUSE_D - chimneyCutoutArea);
+  const builtUpSqFt = gfArea + (hasF2 ? f2Area : 0);
   const steelTons = ((builtUpSqFt * 3.5) / 1000).toFixed(1);
 
   return { builtUpSqFt, brickVol: Math.round(brickVol), bricksCount, concreteCuFt, concreteM3: concreteM3.toFixed(1), cementBags, sandCuFt, gravelCuFt, steelTons };
@@ -923,7 +919,6 @@ function applyViewMode() {
   assignGroup(structureGroup, false, wallCutawayGroup);
   assignGroup(floor2Group, true);
   assignGroup(roofGroup, false);
-  assignGroup(mumtyGroup, true);
   assignGroup(furnitureGroup, false);
   assignGroup(doorsGroup, false);
   colMeshes.forEach((m) => {
@@ -994,15 +989,10 @@ document.getElementById('toggle-floor2').onchange = (e) => {
   floor2Group.visible = e.target.checked;
   const yOff = e.target.checked ? 9.9 : 0;
   roofGroup.position.y = yOff;
-  mumtyGroup.position.y = yOff;
   applyViewMode();
 };
 document.getElementById('toggle-roof').onchange = (e) => {
   roofGroup.visible = e.target.checked;
-  updateMaterialEstimate();
-};
-document.getElementById('toggle-mumty').onchange = (e) => {
-  mumtyGroup.visible = e.target.checked;
   updateMaterialEstimate();
 };
 document.getElementById('toggle-labels').onchange = (e) => {
@@ -1096,18 +1086,6 @@ document.getElementById('export-stl-roof').onclick = () => {
   const exporter = new STLExporter();
   const buffer = exporter.parse(exportGroup, { binary: true });
   downloadBlob(new Blob([buffer], { type: 'application/octet-stream' }), 'house_roof.stl');
-};
-document.getElementById('export-stl-mumty').onclick = () => {
-  const s = Number(scaleSelect.value);
-  const exportGroup = mumtyGroup.clone();
-  exportGroup.visible = true;
-  exportGroup.position.set(0, 0, 0);
-  exportGroup.rotation.x = Math.PI / 2;
-  exportGroup.scale.set(s, s, s);
-  exportGroup.updateMatrixWorld(true);
-  const exporter = new STLExporter();
-  const buffer = exporter.parse(exportGroup, { binary: true });
-  downloadBlob(new Blob([buffer], { type: 'application/octet-stream' }), 'house_stair_house.stl');
 };
 
 document.getElementById('export-obj').onclick = () => {
