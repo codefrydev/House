@@ -25,6 +25,9 @@ export async function withHouse(fn, options = {}) {
       ]);
       return file;
     };
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [] }),
+    );
     await page.goto('http://127.0.0.1:' + server.address().port);
     await page.waitForSelector('#walk');
     await fn(page, download);

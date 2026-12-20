@@ -5,8 +5,10 @@ export const serve = (port = 0) =>
     const server = createServer(async (req, res) => {
       const path = req.url.split('?')[0];
       const file = path === '/' ? '/index.html' : path;
-      const type = { html: 'text/html', css: 'text/css', js: 'text/javascript' }[file.split('.').pop()];
-      if (type && /^\/(index.html|(?:js|css|vendor)\/[\w./-]+)$/.test(file) && !file.includes('..')) {
+      const type = { html: 'text/html', css: 'text/css', jpg: 'image/jpeg', js: 'text/javascript' }[
+        file.split('.').pop()
+      ];
+      if (type && /^\/(index.html|(?:js|css|vendor|assets)\/[\w./-]+)$/.test(file) && !file.includes('..')) {
         try {
           const buf = await readFile(new URL('..' + file, import.meta.url));
           res.writeHead(200, { 'Content-Type': type });

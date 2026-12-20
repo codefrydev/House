@@ -1,3 +1,4 @@
+import { reconcile } from './reconcile.js';
 import { withHouse } from './browser.js';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -19,10 +20,17 @@ await withHouse(async (page, download) => {
     );
   }
   const data = JSON.parse(await readFile(await (await download('[data-file="Model JSON"]')).path()));
+  await writeFile(resolve(docs, 'Findings-92.csv'), reconcile(data));
   console.log(data.components.length, 'components', data.issues.length, 'review items');
   for (const f of ['gf', '2f']) {
     await page.locator('#bp-floor-' + f).evaluate((el) => el.click());
     const svg = await page.locator('#blueprint-sheet').innerHTML();
     await writeFile(resolve(docs, 'house_engineering_drawing_' + f + '.svg'), svg);
   }
+});
+
+await withHouse(async (page, download) => {
+  const file = await download('[data-file="GLB"]');
+  await file.saveAs(resolve(docs, 'House.glb'));
+  console.log('House.glb');
 });

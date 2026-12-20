@@ -20,6 +20,30 @@ export function audit(c, w) {
       status,
     });
   }
+  const feet = w.entries.filter((e) => e.info.kind === 'Footing');
+  const beds = w.entries.filter((e) => e.info.kind === 'Excavation bed');
+  for (const pad of feet) {
+    const above = pad.box.clone().expandByScalar(0.0001);
+    const supported = w.entries.some(
+      (e) =>
+        e.info.kind === 'Column' &&
+        e.info.f === 0 &&
+        Math.abs(e.box.min.y - pad.box.max.y) < 0.001 &&
+        [e.box.min, e.box.max].every((p) => above.containsPoint(new V(p.x, pad.box.max.y, p.z))),
+    );
+    const under = beds.some(
+      (b) =>
+        Math.abs(b.box.max.y - pad.box.min.y) < 0.001 &&
+        [pad.box.min, pad.box.max].every((p) =>
+          b.box
+            .clone()
+            .expandByScalar(0.0001)
+            .containsPoint(new V(p.x, pad.box.min.y, p.z)),
+        ),
+    );
+    if (!supported || !under)
+      issue(pad.info.id, 'High', 'Incomplete base contact', 'Check full column and footing footprints');
+  }
   const frame = w.entries.filter((e) => e.info.layer === 'Structure'),
     walls = w.entries.filter((e) => e.info.kind === 'Wall');
   for (const e of frame) {
@@ -46,7 +70,11 @@ export function audit(c, w) {
     const o = c.openings.find((o) => o.id === e.info.action);
     const check = new T.Box3().setFromCenterAndSize(
       new V(o.x, o.y + 3.5, o.z),
-      new V(o.axis === 'X' ? o.width - 0.08 : 0.18, 6.8, o.axis === 'Y' ? o.width - 0.08 : 0.18),
+      new V(
+        o.axis === 'X' ? o.width - 0.001 : 0.18,
+        o.head - o.y - 0.001,
+        o.axis === 'Y' ? o.width - 0.001 : 0.18,
+      ),
     );
     const obstruction = [...walls, ...frame, ...w.entries.filter((e) => e.info.layer === 'Furniture')].find(
       (b) => check.intersectsBox(b.box),
@@ -77,7 +105,7 @@ export function audit(c, w) {
   for (const e of w.routes) {
     const points = e.route.points;
     for (const b of frame) {
-      const box = b.box.clone().expandByScalar(0.055);
+      const box = b.box.clone().expandByScalar(e.route.radius + 0.01);
       if (
         points.slice(1).some((p, i) => {
           const a = new V(...points[i]),
@@ -98,10 +126,14 @@ export function audit(c, w) {
   for (const [layer, message, next] of [
     [
       'Structure',
-      'Loads, reinforcement, soil, seismic and tank support unverified',
-      'Obtain structural calculations and soil report',
+      'Eccentric boundary pads, loads, reinforcement, soil, seismic and tank support unverified',
+      'Review boundary pad moments, ties or combined foundations and bearing using surveyed limits and soil report',
     ],
-    ['Masonry', 'Side openings and roof eaves at plot edges', 'Confirm setbacks, neighbours and daylight'],
+    [
+      'Masonry',
+      'Side openings and flush roof edges at plot limits',
+      'Confirm setbacks, neighbours and daylight',
+    ],
     [
       'Power',
       'Illustrative circuits and protective equipment',
@@ -259,6 +291,7 @@ export function exporter(c, w) {
   const send = (data, name, type = 'application/octet-stream') =>
     c.downloadBlob(new Blob([data], { type }), name);
   async function geometry(kind) {
+    if (kind === 'glb') await w.ready;
     const exportGroup = new T.Group(),
       printing = !['glb', 'obj'].includes(kind);
     for (const e of w.entries) {
@@ -273,6 +306,10 @@ export function exporter(c, w) {
       const m = e.m.clone();
       m.visible = true;
       m.material = e.mat;
+      if (e.exportGeometry) {
+        m.geometry = e.exportGeometry;
+        for (const child of m.children.slice(e.detailOffset)) child.visible = true;
+      }
       if (printing) {
         m.position.copy(e.base);
         m.scale.setScalar(1);

@@ -50,9 +50,9 @@ export function mount(w, issues) {
  <div class="pair"><button id="first" class="go">First person</button><button id="third">Third person</button></div>
  <button id="resume">Resume saved walk</button>
  <details><summary id="gamepad">PS5 controller &amp; touch</summary>
- <p>Connect DualSense by Bluetooth or USB, then press a button. Options starts or pauses the walk. Left stick moves, right stick looks. R2 or L3 runs. Cross operates, Circle crouches, Triangle changes view, Square toggles the torch. D-pad up toggles the map. Share exits while paused.</p>
+ <p>Connect DualSense by Bluetooth or USB, then press a button. Options starts or pauses the walk. Left stick moves, right stick looks. R2 or L3 runs. Cross operates, Circle crouches, Triangle changes view, Square toggles the torch. L1 switches room lighting. Aim at a lamp and use D-pad left or right to dim or brighten it, down to replace it, up for the map. Share exits while paused.</p>
  <p>Touch · drag left to move, right to look. Tap to interact. Tap the house button for walk controls.</p></details>
- <p>Drag to look · WASD to move · Shift to run · C to crouch · V to change camera · E to use · F for torch · M for map · X for services · Esc to pause or resume</p>
+ <p>Drag to look · WASD to move · Shift to run · C to crouch · V to change camera · E to use · L room lights · B change lamp · [ ] dim · F for torch · M for map · X for services · Esc to pause or resume</p>
  <div class="pair"><button id="plan">Floor plan</button><button id="estimate">Estimate</button></div>
  </section>
  <section id="tab1">
@@ -93,9 +93,9 @@ export function mount(w, issues) {
  <label>Brightness<input id="dim" type="range" min="0" max="100"></label>
  <label>Colour temperature<select id="temp"><option value="2700">Warm · 2700 K</option><option value="3000">Soft · 3000 K</option><option value="4000">Neutral · 4000 K</option><option value="6000">Cool · 6000 K</option></select></label></div>
  </div>
- <details><summary>Preferences</summary><select id="quality"><option>Low</option><option>Medium</option><option>High</option></select><label><input type="checkbox" id="sound"> Interaction sounds</label><button id="clear">Restore defaults</button></details>
+ <details><summary>Preferences</summary><label>Appearance<select id="appearance"><option>Realistic</option><option>Simple model</option></select></label><select id="quality" aria-label="Graphics quality"><option>Low</option><option>Medium</option><option>High</option></select><label><input type="checkbox" id="sound"> Interaction sounds</label><label><input type="checkbox" id="rumble" checked> Controller vibration</label><button id="clear">Restore defaults</button></details>
  </div></section>
- <div id="game" hidden><div id="actions" hidden><b>Walk paused</b><button id="camera">View</button><button id="torch">Torch</button><button id="map">Map</button><button id="duck">Crouch</button><button id="pause">Resume</button><button id="endWalk">Exit walk</button></div><button id="near"></button><canvas id="mini" width="190" height="300"></canvas></div>
+ <div id="game" hidden><div id="actions" hidden><b>Walk paused</b><button id="camera">View</button><button id="torch">Torch</button><button id="map">Map</button><button id="duck">Crouch</button><button id="roomSwitch">Room lights</button><button id="changeBulb">Swap lamp</button><button id="pause">Resume</button><button id="endWalk">Exit walk</button></div><button id="near"></button><canvas id="mini" width="190" height="300"></canvas></div>
  <div id="message" role="status"></div>`,
   );
 }

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { floors, plot, locate } from './building.js';
 import { material, bounds } from './model.js';
-import { controller } from './controller.js';
+import { controller, haptics } from './controller.js';
 import { blocked } from './simulation.js';
 export function player(c, world, ui) {
   const { scene, camera, controls, renderer } = c,
@@ -15,25 +15,109 @@ export function player(c, world, ui) {
     parent.add(m);
     return m;
   }
-  piece(new T.CapsuleGeometry(0.56, 0.85, 5, 12), 0x24655e, 0, 3.52, 0).scale.z = 0.65;
-  piece(new T.SphereGeometry(0.45, 16, 12), 0xb67a52, 0, 5.04, 0);
-  piece(new T.SphereGeometry(0.47, 16, 10), 0x2b2021, 0, 5.26, 0.04).scale.y = 0.72;
-  for (const side of [-1, 1])
+  const skin = 0xab704c,
+    hair = 0x2a201b,
+    shirt = 0x285e59,
+    trousers = 0x283449;
+  function profile(points, tint, offset, depth, parent = avatar) {
+    const g = new T.LatheGeometry(
+      points.map(([r, y]) => new T.Vector2(r, y)),
+      24,
+    );
+    const obj = piece(g, tint, 0, offset, 0, parent);
+    obj.scale.z = depth;
+    return obj;
+  }
+  profile(
+    [
+      [0, 0],
+      [0.49, 0],
+      [0.46, 0.45],
+      [0.55, 1.15],
+      [0.62, 1.39],
+      [0.55, 1.49],
+      [0.2, 1.62],
+      [0, 1.62],
+    ],
+    shirt,
+    2.65,
+    0.62,
+  );
+  profile(
+    [
+      [0, 0],
+      [0.46, 0.03],
+      [0.47, 0.41],
+      [0, 0.42],
+    ],
+    trousers,
+    2.32,
+    0.72,
+  );
+  piece(new T.CylinderGeometry(0.16, 0.19, 0.34), skin, 0, 4.33, 0);
+  piece(new T.SphereGeometry(0.39, 22, 16), skin, 0, 4.87, -0.05).scale.set(0.86, 1.25, 1);
+  piece(new T.SphereGeometry(0.404, 24, 16), hair, 0, 5.04, -0.015).scale.set(0.91, 0.96, 1.06);
+  piece(new T.SphereGeometry(0.31, 16, 12), hair, 0, 4.84, 0.12).scale.set(1.04, 1.12, 0.84);
+  for (const side of [-1, 1]) {
+    piece(new T.SphereGeometry(0.076, 10, 8), skin, 0.33 * side, 4.84, -0.035).scale.y = 1.6;
     for (const leg of [false, true]) {
-      const joint = new T.Group();
-      joint.position.set(side * (leg ? 0.29 : 0.73), leg ? 2.68 : 4, 0);
+      const joint = new T.Group(),
+        bend = new T.Group();
+      joint.position.set(side * (leg ? 0.235 : 0.61), leg ? 2.53 : 4, 0);
+      bend.position.y = leg ? -1.17 : -0.89;
       avatar.add(joint);
-      piece(
-        new T.CapsuleGeometry(leg ? 0.24 : 0.16, leg ? 2 : 0.1 + 1.18),
-        leg ? 0x2c3547 : 0xb67a52,
-        0,
-        leg ? -1.25 : -0.8,
-        0,
-        joint,
-      );
-      if (leg) piece(new T.BoxGeometry(0.45, 0.26, 0.78), 0xe9e3d5, 0, -2.52, -0.15, joint);
-      limbs.push({ joint, sign: leg ? side : -side });
+      joint.add(bend);
+      if (leg) {
+        profile(
+          [
+            [0, -1.31],
+            [0.164, -1.21],
+            [0.19, -0.79],
+            [0.23, -0.24],
+            [0.23, 0],
+            [0, 0.18],
+          ],
+          trousers,
+          0,
+          1.15,
+          joint,
+        );
+        profile(
+          [
+            [0, -1.21],
+            [0.134, -1.14],
+            [0.18, -0.5],
+            [0.158, -0.04],
+            [0, 0.1],
+          ],
+          trousers,
+          0,
+          1.16,
+          bend,
+        );
+        piece(new T.SphereGeometry(0.21, 14, 8), 0xe9e3d5, 0, -1.19, -0.12, bend).scale.set(0.9, 0.72, 1.75);
+      } else {
+        piece(new T.CapsuleGeometry(0.145, 0.58), skin, 0, -0.52, 0, joint);
+        piece(new T.CapsuleGeometry(0.198, 0.39), shirt, 0, -0.14, 0, joint);
+        profile(
+          [
+            [0, -0.77],
+            [0.083, -0.74],
+            [0.128, -0.29],
+            [0.13, 0.01],
+            [0, 0.08],
+          ],
+          skin,
+          0,
+          1.1,
+          bend,
+        );
+        piece(new T.SphereGeometry(0.12, 12, 8), skin, 0, -0.86, 0, bend).scale.set(0.72, 1.62, 1);
+        joint.rotation.z = side * 0.08;
+      }
+      limbs.push({ joint, bend, leg, sign: leg ? side : -side });
     }
+  }
   const flash = new T.SpotLight(0xffedd9, 0, 32, 0.47, 0.45, 1.25);
   scene.add(avatar, flash, flash.target);
   avatar.visible = false;
@@ -48,10 +132,23 @@ export function player(c, world, ui) {
     drag,
     step = 0,
     vertical = 0;
-  const poll = controller();
+  const poll = controller(),
+    feedback = haptics();
+  let stride = 0,
+    colliding = false;
+  function pulse(kind) {
+    if (state.walking && !state.paused)
+      feedback.pulse(kind, state.padIndex, document.getElementById('rumble').checked);
+  }
+  document.getElementById('rumble').onchange = () => {
+    feedback.stop();
+    pulse('switch');
+  };
+
   let touch;
   const reset = () => {
     keys.clear();
+    feedback.stop();
     joy.fill(0);
     drag = touch = null;
   };
@@ -159,6 +256,7 @@ export function player(c, world, ui) {
       /* Embedded browsers may disable gamepads. */
     }
     const pad = poll(pads);
+    state.padIndex = pad.index;
     if (state.connected !== pad.connected) {
       state.connected = pad.connected;
       document.getElementById('gamepad').textContent = pad.connected
@@ -177,6 +275,10 @@ export function player(c, world, ui) {
           [3, 'KeyV'],
           [12, 'KeyM'],
           [5, 'KeyX'],
+          [4, 'KeyL'],
+          [13, 'KeyB'],
+          [14, 'BracketLeft'],
+          [15, 'BracketRight'],
         ])
           if (pad.pressed.includes(i)) ui.key(k);
     }
@@ -195,8 +297,19 @@ export function player(c, world, ui) {
       h = crouch ? 3.55 : 5.6;
     const x = p.x + speed * (dx * Math.cos(a) + dz * Math.sin(a)),
       z = p.z + speed * (dz * Math.cos(a) - dx * Math.sin(a));
+    const lastX = p.x,
+      lastZ = p.z;
     if (free(x, p.z, h)) p.x = x;
     if (free(p.x, z, h)) p.z = z;
+    const travel = Math.hypot(p.x - lastX, p.z - lastZ);
+    const hit = Math.hypot(dx, dz) > 0.3 && travel < 0.0001 && dt > 0;
+    if (hit && !colliding) pulse('impact');
+    colliding = hit;
+    stride += travel;
+    if (stride >= 2.4) {
+      stride %= 2.4;
+      pulse('step');
+    }
     vertical -= 32 * dt;
     p.y += vertical * dt;
     if (p.y <= floor(p.x, p.z)) {
@@ -205,10 +318,18 @@ export function player(c, world, ui) {
     }
     avatar.position.copy(p);
     avatar.rotation.y = a;
-    avatar.scale.y = crouch ? 0.61 : 1;
+    if (crouch) avatar.position.y -= 1.18;
     avatar.visible = state.third;
-    step += dt * 9;
-    for (const { joint, sign } of limbs) joint.rotation.x = sign * (dx || dz ? Math.sin(step) * 0.48 : 0);
+    step += travel * 1.45;
+    for (const { joint, bend, leg, sign } of limbs) {
+      const swing = dx || dz ? sign * Math.sin(step) : 0;
+      joint.rotation.x = swing * (crouch ? 0.18 : 0.4) + (leg && crouch ? 1.05 : 0);
+      bend.rotation.x = leg
+        ? crouch
+          ? -2.1
+          : -Math.max(0, sign * Math.cos(step)) * (dx || dz ? 0.52 : 0)
+        : 0.17 + 0.14 * Math.abs(swing);
+    }
     camera.rotation.set(state.pitch, a, 0, 'YXZ');
     camera.position.copy(p);
     camera.position.y += crouch ? 3.1 : 5.1;
@@ -232,5 +353,16 @@ export function player(c, world, ui) {
     }
     state.room = locate(state.f, p.x, p.z);
   }
-  return { state, p, start, stop, refresh, free, update, reset, save: () => [state.f, p.x, p.z, state.yaw] };
+  return {
+    pulse,
+    state,
+    p,
+    start,
+    stop,
+    refresh,
+    free,
+    update,
+    reset,
+    save: () => [state.f, p.x, p.z, state.yaw],
+  };
 }

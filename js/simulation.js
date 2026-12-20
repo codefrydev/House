@@ -27,6 +27,7 @@ export function powered(s, d) {
   return !s.off[d.circuit] && (s.scenario !== 'Power failure' || d.circuit.endsWith('Backup'));
 }
 export function active(s, d) {
+  if (d.kind === 'Floor drain') return false;
   if (d.branch)
     return (
       s.tank > 0 &&

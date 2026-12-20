@@ -91,3 +91,38 @@ test('DualSense axes, dead zone, held buttons and disconnect', () => {
   assert.deepEqual(read([pad]).pressed, [0, 7]);
   assert.deepEqual(stick(0, -1), [0, -1]);
 });
+
+test('Drain is passive even with stale saved state, and closed valves stop showers', () => {
+  const sim = scenario(0);
+  for (const r of rooms.filter((r) => r.name.includes('bath'))) {
+    const drain = by(r.id + '-Floor drain'),
+      shower = by(r.id + '-Shower');
+    sim.on[drain.id] = sim.on[shower.id] = true;
+    assert.equal(active(sim, drain), false);
+    assert.equal(active(sim, shower), true);
+    sim.closed[r.id] = true;
+    assert.equal(active(sim, shower), false);
+  }
+});
+
+test('Controller vibration handles pulse fallback, unavailable hardware and cancellation', async (t) => {
+  const { haptics } = await import('../js/controller.js');
+  const events = [];
+  const pad = {
+    hapticActuators: [{ pulse: (amp, time) => events.push([amp, time]), reset: () => events.push('stop') }],
+  };
+  const old = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { getGamepads: () => [pad] } });
+  t.after(() => {
+    if (old) Object.defineProperty(globalThis, 'navigator', old);
+    else delete globalThis.navigator;
+  });
+  const motor = haptics();
+  motor.pulse('switch', 0, false);
+  motor.pulse('switch', 1);
+  motor.pulse('flush', 0);
+  motor.stop();
+  assert.deepEqual(events, [[0.34, 310], 'stop']);
+  pad.vibrationActuator = { playEffect: () => Promise.reject(new Error('unavailable')) };
+  motor.pulse('door', 0);
+});

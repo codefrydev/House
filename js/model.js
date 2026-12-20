@@ -1,7 +1,53 @@
+import { bathroom } from './bathroom.js';
 import * as T from 'three';
+import { styles } from './simulation.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { plot, rooms, floors, locate, palette } from './building.js';
+import { plot, rooms, floors, locate, palette, foundationCenter } from './building.js';
+
+// Profiles in local feet, with the top of each replacement at the same mounting point.
+const profiles = {
+  Downlight: [
+    [0, -0.11],
+    [0.42, -0.11],
+    [0.5, -0.07],
+    [0.5, 0.045],
+    [0.39, 0.045],
+    [0.39, 0.11],
+    [0, 0.11],
+  ],
+  Pendant: [
+    [0, -0.975],
+    [0.51, -0.975],
+    [0.59, -0.91],
+    [0.47, -0.61],
+    [0.115, -0.36],
+    [0.026, -0.3],
+    [0.026, 0.87],
+    [0.17, 0.87],
+    [0.17, 0.975],
+    [0, 0.975],
+  ],
+  Spot: [
+    [0, -0.18],
+    [0.235, -0.18],
+    [0.28, -0.12],
+    [0.23, 0.14],
+    [0.13, 0.18],
+    [0, 0.18],
+  ],
+};
+export const lamps = Object.fromEntries(
+  Object.keys(styles).map((style) => [
+    style,
+    style === 'Sconce'
+      ? new T.SphereGeometry(0.325, 28, 18)
+      : new T.LatheGeometry(
+          profiles[style].map((p) => new T.Vector2(...p)),
+          36,
+        ),
+  ]),
+);
 const V = T.Vector3;
 export const bounds = (m) => new T.Box3().setFromObject(m);
 export const material = (color, options = {}) =>
@@ -192,7 +238,13 @@ export function model(c) {
       }
     } else if (p === roofGroup) {
       kind =
-        Math.abs(h - 0.9) < 0.0001 && a !== c.matIntWall ? 'Roof slab' : h === 2.5 ? 'Parapet' : w === 7 ? 'Tank' : 'Roof detail';
+        Math.abs(h - 0.9) < 0.0001 && a !== c.matIntWall
+          ? 'Roof slab'
+          : h === 2.5
+            ? 'Parapet'
+            : w === 7
+              ? 'Tank'
+              : 'Roof detail';
       layer = kind === 'Roof slab' ? 'Slabs' : 'Masonry';
       stage = kind === 'Tank' ? 13 : 9;
       if (kind === 'Tank') action = 'Tank';
@@ -288,7 +340,8 @@ export function model(c) {
     }
   }
   for (const [x, z] of c.colCoords) {
-    add(0, 'Structure', 2, 'Excavation bed', [x, -3.13, z], [4.3, 0.26, 4.3], 0x805e42);
+    const [bx, bz] = foundationCenter(x, z, 2.15);
+    add(0, 'Structure', 2, 'Excavation bed', [bx, -3.13, bz], [4.3, 0.26, 4.3], 0x805e42);
     for (const sign of [-1, 1])
       for (const dir of [-1, 1]) {
         add(
@@ -333,7 +386,8 @@ export function model(c) {
       f,
     } = e.info;
     add(f, 'Finishes', 11, 'Screed', [x, floors[f] + 0.006, z], [w - 0.02, 0.008, d - 0.02], 0xc6b9a4);
-    if (f === 2) add(f, 'Finishes', 12, 'Terrace tiles', [x, 20.842, z], [w - .012, 0.038, d - .012], 0xd0baa3);
+    if (f === 2)
+      add(f, 'Finishes', 12, 'Terrace tiles', [x, 20.842, z], [w - 0.012, 0.038, d - 0.012], 0xd0baa3);
     const ceiling = add(
       f,
       'Finishes',
@@ -355,10 +409,10 @@ export function model(c) {
     0xc5bfb4,
   );
   for (const [x, z, w, d] of [
-    [19, 0.25, 38, 0.6],
+    [19, 0.25, 38, 0.5],
     [19, plot.house - 0.25, 38, 0.6],
-    [0.25, plot.house / 2, 0.6, plot.house - 1.1],
-    [37.75, plot.house / 2, 0.6, plot.house - 1.1],
+    [0.25, plot.house / 2, 0.5, plot.house - 1.1],
+    [37.75, plot.house / 2, 0.5, plot.house - 1.1],
   ]) {
     add(2, 'Finishes', 15, 'Coping', [x, 23.36, z], [w, 0.12, d], linen);
   }
@@ -371,12 +425,6 @@ export function model(c) {
     ]) {
       add(f, 'Drain', 10, 'Sleeve', [x, y - 0.35, z], [0.46, 0.7, 0.46], slate, 'disc');
       add(f, 'Cold', 10, 'Access panel', [x + 0.28, y + 2, z], [0.06, 1.1, 1.12], 0xa6b6bc);
-    }
-    for (const [x, z] of [
-      [18.65, 6.85],
-      [19.35, 6.85],
-    ]) {
-      if (f) add(f, 'Fixtures', 13, 'Mirror', [x, y + 4.45, z], [0.09, 2.4, 1.4], 0x83a4ae);
     }
   }
   for (const [x, z] of [
@@ -433,19 +481,6 @@ export function model(c) {
   }
   for (const f of [0, 1]) {
     const h = floors[f];
-    for (const [x, z] of [[15.7, 2.3], [22.3, 2.3], ...(!f ? [[35.8, 13.7]] : [])]) {
-      add(
-        f,
-        'Fixtures',
-        13,
-        'Shower screen',
-        [x + 1.22, h + 3.4, z],
-        [0.06, 6.6, 2.4],
-        matGlass,
-        'box',
-        true,
-      );
-    }
     furniture(f, 'Media panel', [12.7, h + 3.7, 35.36], [4.6, 2.65, 0.15], slate);
   }
   furniture(0, 'Shoe bench', [15.2, 2, 41], [1.6, 1.8, 3.5], oak, 'round', true);
@@ -487,10 +522,10 @@ export function model(c) {
     }
   }
   plant(0, 'Battery', [23, 2, 41.4], [1, 1.8, 1.45]);
-  add(0, 'Power', 5, 'Earth electrode', [23.35, -1, 49], [0.14, 4, 0.14], brass, 'disc');
+  add(0, 'Power', 5, 'Earth electrode', [23.35, -1, 50.5], [0.14, 4, 0.14], brass, 'disc');
   for (const r of services.routes) {
     const { points, system, id, f, stage } = r;
-    const radius = system === 'Drain' ? 0.103 : system === 'Air' ? 0.14 : 0.054;
+    const radius = r.radius;
     const pieces = [];
     for (let i = 1; i < points.length; i++) {
       const a = new V(...points[i - 1]),
@@ -536,55 +571,20 @@ export function model(c) {
       shape = 'disc';
       col = oak;
     }
-    if (k === 'AC') size = d.room === 'R23' || d.room === 'R24' ? [2.5, 1, 0.6] : [0.6, 1, 2.5];
+    if (k === 'AC')
+      size = z === 11.35 || d.room === 'R23' || d.room === 'R24' ? [2.5, 1, 0.6] : [0.6, 1, 2.5];
     if (k === 'Switch' || k === 'Outlet') {
       const horizontal = ['R16', 'R19', 'R20', 'R23', 'R24', 'R25'].includes(d.room);
       size = horizontal ? [0.42, 0.44, 0.12] : [0.12, 0.44, 0.42];
       if (k === 'Outlet') col = slate;
     }
-    if (k === 'Shower') add(f, 'Fixtures', 13, 'Shower arm', [x, y + 0.12, z], [0.09, 0.09, 2.2], matSteel);
     if (k === 'Heater' || k === 'Pump') size = [0.75, 1.45, 0.75];
     if (k === 'Washer') size = [2.1, 2.65, 2.1];
-    if (k === 'Shower') {
-      size = [0.62, 0.12, 0.62];
-      shape = 'disc';
-      col = matSteel;
-    }
     if (k === 'Floor drain') {
       size = [0.4, 0.04, 0.4];
       col = slate;
     }
-    if (k === 'WC' || k === 'Basin') {
-      add(
-        f,
-        'Fixtures',
-        13,
-        'Pedestal',
-        [x, (y + floors[f]) / 2, z],
-        [1, y - floors[f], 1],
-        matWhite,
-        'disc',
-        true,
-        id,
-      );
-      size = [1.7, 0.46, 1.28];
-      shape = 'ball';
-      add(f, 'Fixtures', 13, 'Bowl', [x, y + 0.21, z], [1.32, 0.09, 0.86], 0xa0bec3, 'ball', false, id);
-      if (k === 'WC')
-        add(
-          f,
-          'Fixtures',
-          13,
-          'Cistern',
-          [x + 0.56, y + 0.5, z],
-          [0.45, 1.44, 1.35],
-          matWhite,
-          'round',
-          true,
-          id,
-        );
-    }
-    if (['Basin', 'Sink', 'Garden tap'].includes(k)) {
+    if (['Sink', 'Garden tap'].includes(k)) {
       add(
         f,
         'Fixtures',
@@ -621,10 +621,18 @@ export function model(c) {
     }
     if (['TV', 'Hob', 'Outlet', 'Fridge', 'Exhaust', 'Pump', 'AC', 'Washer', 'Heater', 'Wi-Fi'].includes(k))
       col = material(col.isMaterial ? col.color : col);
-    const ent = add(f, 'Fixtures', 13, k, p, size, col, shape, ['Washer', 'Pump', 'Heater'].includes(k), id);
+    const ent = ['WC', 'Shower', 'Basin'].includes(k)
+      ? bathroom(d, add, c)
+      : add(f, 'Fixtures', 13, k, p, size, col, shape, ['Washer', 'Pump', 'Heater'].includes(k), id);
     ent.device = d;
     ent.info.room = d.room;
-    if (style) lights.push(ent);
+    if (style) {
+      ent.m.geometry = lamps[style];
+      ent.box = bounds(ent.m);
+      if (f === 2) ent.box.translate(new V(0, 9.9, 0));
+      ent.info.size = ent.box.getSize(new V()).toArray();
+      lights.push(ent);
+    }
     if (k === 'Fan')
       for (let i = 0; i < 3; i++) {
         const blade = new T.Mesh(new T.BoxGeometry(1.65, 0.055, 0.28).translate(1.02, 0, 0), color(oak));

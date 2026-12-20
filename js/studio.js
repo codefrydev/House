@@ -1,7 +1,9 @@
+import { effects } from './effects.js';
+import { finish } from './finishes.js';
 import * as T from 'three';
 import { plot, rooms, floors, stages, scenarios, palette } from './building.js';
 import { initial, scenario, tick, active, styles, lamp, powered, blocked } from './simulation.js';
-import { model, material, visible, bounds } from './model.js';
+import { model, material, visible, bounds, lamps } from './model.js';
 import { player } from './player.js';
 import { audit, records, csv, checklist, drawing, exporter, quantities } from './review.js';
 import { mount, $ } from './ui.js';
@@ -23,6 +25,8 @@ export function studio(c) {
   const w = model(c),
     issues = audit(c, w),
     files = exporter(c, w);
+  const finishFrame = finish(c, w),
+    fx = effects(c, w);
   dirLight.target.position.set(19, 0, 30);
   scene.add(dirLight.target);
   mount(w, issues);
@@ -43,6 +47,8 @@ export function studio(c) {
     playback,
     flushes = {},
     sound;
+  // A pending flush must not turn into permanent water use on reload.
+  for (const d of services.devices) if (d.kind === 'WC') delete sim.on[d.id];
   const ui = { stage: 16, key };
   const hero = player(c, w, ui),
     state = hero.state;
@@ -110,7 +116,9 @@ export function studio(c) {
         JSON.stringify({
           site,
           sim,
+          appearance: $('appearance').value,
           quality: $('quality').value,
+          rumble: $('rumble').checked,
           sound: $('sound').checked,
           walk: state.walking ? hero.save() : prefs.walk,
         }),
@@ -184,19 +192,36 @@ export function studio(c) {
   const streams = services.devices
     .filter((d) => ['Shower', 'Basin', 'Sink', 'Garden tap'].includes(d.kind))
     .map((d) => {
-      const h = d.kind === 'Shower' ? 6.5 : 0.72;
-      const m = new T.Mesh(
-        new T.CylinderGeometry(0.035, d.kind === 'Shower' ? 0.32 : 0.045, h, 10),
-        material(0x43bbfd, { transparent: true, opacity: 0.64 }),
-      );
+      const shower = d.kind === 'Shower';
+      const h = shower ? 6.53 : d.kind === 'Basin' ? 0.91 : 0.78;
+      const m = new T.Group();
+      const jets = shower ? 18 : 1;
+      const water = material(0xade3ef, {
+        transparent: true,
+        opacity: 0.65,
+        roughness: 0.1,
+        depthWrite: false,
+      });
+      const tube = new T.CylinderGeometry(shower ? 0.009 : 0.027, shower ? 0.012 : 0.036, h, 6);
+      for (let i = 0; i < jets; i++) {
+        const jet = new T.Mesh(tube, water);
+        const t = i * 2.4,
+          r = 0.058 * Math.sqrt(i);
+        jet.position.set(r * Math.sin(t) * 1.6, -h / 2, r * Math.cos(t) * 1.6);
+        jet.rotation.set(-jet.position.z * 0.12, 0, jet.position.x * 0.12);
+        m.add(jet);
+      }
       m.position.set(...d.pos);
-      m.position.y += (d.kind === 'Shower' ? 0 : 0.78) - h / 2;
+      m.position.y += shower ? -0.055 : 0.77;
       scene.add(m);
       return { d, m };
     });
   for (const k of ['dims', 'labels', 'openings-dims', 'swings']) toggle(k, false);
   $('destination').value = 17;
+  $('appearance').value = prefs.appearance || 'Realistic';
   $('quality').value = prefs.quality || (innerWidth < 760 ? 'Low' : 'Medium');
+  $('rumble').checked = prefs.rumble ?? true;
+  $('rumble').addEventListener('change', save);
   $('sound').checked = !!prefs.sound;
   function quality() {
     const q = $('quality').selectedIndex;
@@ -348,7 +373,9 @@ export function studio(c) {
   }
   function visit(third) {
     const r = rooms[+$('destination').value];
-    enter(r.f, ...r.spawn, 0, third);
+    const bath = r.name.includes('bath');
+    enter(r.f, ...r.spawn, bath ? (r.name === 'East bath' ? 2.17 : -2.17) : 0, third);
+    if (bath) state.pitch = -0.47;
   }
   for (const el of document.querySelectorAll('[data-tab]')) el.onclick = () => show(+el.dataset.tab);
   on('tools', () => {
@@ -503,6 +530,7 @@ export function studio(c) {
   };
   function select(e) {
     if (!e) return;
+    if (w.items.get(e.info.action)?.device) e = w.items.get(e.info.action);
     selected = e;
     trace = false;
     $('device').value = e.info.id;
@@ -510,10 +538,14 @@ export function studio(c) {
       i = e.info;
     $('inspector').hidden = false;
     $('lamp').hidden = !d?.style;
-    $('isolate').hidden = !d;
+    $('isolate').hidden = !d || d.kind === 'Floor drain';
     $('trace').hidden = !d && !e.route;
     $('use').disabled =
-      !d && !w.motors.some((m) => m.e.info.action === i.action) && !['Tank', 'Cistern'].includes(i.action);
+      d?.kind === 'Floor drain' ||
+      (!d &&
+        i.kind !== 'Valve' &&
+        !w.motors.some((m) => m.e.info.action === i.action) &&
+        !['Tank', 'Cistern'].includes(i.action));
     if (d?.style) {
       const cfg = lamp(sim, d);
       for (const k of ['dim', 'style', 'temp']) $(k).value = cfg[k];
@@ -538,15 +570,22 @@ export function studio(c) {
       (d?.hot ? ' · hot & cold' : '') +
       (d?.branch ? ' · ' + (sim.closed[d.branch] ? 'valve closed' : 'valve open') : '') +
       (i.action === 'Tank' ? ' · ' + Math.round(sim.tank) + '%' : '');
-    $('use').textContent = d
-      ? d.id === sim.failed
-        ? 'Replace failed lamp'
-        : d.kind === 'Switch'
-          ? 'Switch room'
-          : active(sim, d)
-            ? 'Turn off'
-            : 'Turn on'
-      : 'Operate';
+    $('use').textContent =
+      i.kind === 'Valve'
+        ? sim.closed[i.action.split(' ')[0]]
+          ? 'Open valve'
+          : 'Close valve'
+        : d?.kind === 'Floor drain'
+          ? 'Passive drain'
+          : d
+            ? d.id === sim.failed
+              ? 'Replace failed lamp'
+              : d.kind === 'Switch'
+                ? 'Switch room'
+                : active(sim, d)
+                  ? 'Turn off'
+                  : 'Turn on'
+            : 'Operate';
     if (d)
       $('isolate').textContent = d.branch
         ? sim.closed[d.branch]
@@ -558,8 +597,14 @@ export function studio(c) {
   }
   function operate(e) {
     if (!e || state.paused) return;
+    const parent = w.items.get(e.info.action);
+    if (parent?.device) e = parent;
     const { device: d, info: i } = e;
+    if (d?.kind === 'Floor drain') return msg('Passive drain · select Trace to view discharge');
+    if (e.route) return;
     if (ui.stage < i.stage) return msg('Unavailable in this stage');
+    const fault = (d?.circuit && !powered(sim, d)) || (d?.branch && (sim.closed[d.branch] || sim.tank <= 0));
+    hero.pulse(fault ? 'fault' : d?.kind === 'WC' ? 'flush' : d?.branch ? 'water' : d ? 'switch' : 'door');
     if ($('sound').checked) {
       sound ??= new AudioContext();
       const osc = sound.createOscillator(),
@@ -569,11 +614,17 @@ export function studio(c) {
       osc.start();
       osc.stop(sound.currentTime + 0.055);
     }
-    if (d) {
+    if (i.kind === 'Valve') {
+      const branch = i.action.split(' ')[0];
+      sim.closed[branch] = !sim.closed[branch];
+    } else if (d) {
       if (d.kind === 'Switch') {
         const list = services.devices.filter((a) => a.switch === d.id),
           v = !list.some((a) => active(sim, a));
-        list.forEach((a) => (sim.on[a.id] = v));
+        list.forEach((a) => {
+          sim.on[a.id] = v;
+          if (v && lamp(sim, a).dim === 0) sim.lamps[a.id].dim = 85;
+        });
         sim.on[d.id] = v;
       } else if (sim.failed === d.id) {
         sim.failed = '';
@@ -581,7 +632,11 @@ export function studio(c) {
         msg('Lamp replaced');
       } else {
         sim.on[d.id] = !active(sim, d);
-        if (d.kind === 'WC') flushes[d.id] = sim.elapsed + 3;
+        if (d.style && sim.on[d.id] && lamp(sim, d).dim === 0) sim.lamps[d.id].dim = 85;
+        if (d.kind === 'WC') {
+          sim.on[d.id] = !fault;
+          flushes[d.id] = sim.elapsed + 3;
+        }
         if (d.circuit && !powered(sim, d)) msg('Circuit unavailable');
         if (d.branch && (sim.closed[d.branch] || sim.tank <= 0)) msg('No supply');
       }
@@ -710,8 +765,33 @@ export function studio(c) {
     if (state.paused) return;
     if (k === 'Crouch') state.crouch = !state.crouch;
     if (k === 'KeyV') state.third = !state.third;
-    if (k === 'KeyE') operate(nearest);
-    if (k === 'KeyF') state.flash = !state.flash;
+    if (k === 'KeyE') {
+      proximity();
+      operate(nearest);
+    }
+    if (k === 'KeyL') operate(w.items.get(state.room?.id + '-Switch'));
+    if (['KeyB', 'BracketLeft', 'BracketRight'].includes(k)) {
+      proximity();
+      const e = nearest?.device?.style
+        ? nearest
+        : w.lights.find((a) => a.device.room === state.room?.id && visible(a.m));
+      if (!e || ui.stage < 13) return;
+      const d = e.device,
+        cfg = { ...lamp(sim, d) };
+      if (k === 'KeyB') {
+        const choices = d.kind === 'Ceiling' ? ['Downlight', 'Spot', 'Pendant'] : ['Sconce', 'Spot'];
+        cfg.style = choices[(choices.indexOf(cfg.style) + 1) % choices.length];
+        if (sim.failed === d.id) sim.failed = '';
+      } else cfg.dim = T.MathUtils.clamp(cfg.dim + (k === 'BracketLeft' ? -15 : 15), 5, 100);
+      sim.lamps[d.id] = cfg;
+      sim.on[d.id] = true;
+      hero.pulse(powered(sim, d) ? 'switch' : 'fault');
+      save();
+    }
+    if (k === 'KeyF') {
+      state.flash = !state.flash;
+      hero.pulse('switch');
+    }
     if (k === 'KeyX') {
       transparent = !transparent;
       refresh();
@@ -719,6 +799,8 @@ export function studio(c) {
     if (k === 'KeyM') $('mini').hidden = !$('mini').hidden;
   }
   for (const [id, k] of Object.entries({
+    roomSwitch: 'KeyL',
+    changeBulb: 'KeyB',
     near: 'KeyE',
     camera: 'KeyV',
     pause: 'Escape',
@@ -760,16 +842,22 @@ export function studio(c) {
   renderer.domElement.addEventListener('pointerup', (e) => {
     if (state.paused || !down || c.measuring() || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5)
       return;
-    ray.setFromCamera({ x: (e.clientX / innerWidth) * 2 - 1, y: 1 - (e.clientY / innerHeight) * 2 }, camera);
+    ray.setFromCamera(
+      document.pointerLockElement
+        ? { x: 0, y: 0 }
+        : { x: (e.clientX / innerWidth) * 2 - 1, y: 1 - (e.clientY / innerHeight) * 2 },
+      camera,
+    );
     const hits = ray
       .intersectObjects(meshes, false)
       .filter((h) => visible(h.object) && h.point.y < c.clipPlane.constant);
-    const target = hits.find((h) => !transparent || byId.get(h.object.name)?.info.action) || hits[0];
+    const target =
+      hits.find((h) => state.walking || !transparent || byId.get(h.object.name)?.info.action) || hits[0];
     if (!target) return;
     const ent = byId.get(target.object.name);
     if (state.walking) {
-      if (target.point.distanceTo(hero.p) < 10 && ent.info.action) operate(ent);
-      else if (e.pointerType === 'touch') operate(nearest);
+      if (ent.info.action && reachable(ent, target.point)) operate(ent);
+      else if (document.pointerLockElement) key('KeyE');
       return;
     }
     if (ent.info.action || tab === 2) {
@@ -778,14 +866,41 @@ export function studio(c) {
       refresh();
     }
   });
+  const walls = w.entries.filter((e) => ['Wall', 'Door'].includes(e.info.kind));
+  function reachable(e, point) {
+    const eye = hero.p.clone();
+    eye.y += state.crouch ? 3 : 5;
+    const delta = point.clone().sub(eye),
+      dist = delta.length();
+    if (dist > 8 || e.info.f !== state.f) return false;
+    ray.set(eye, delta.normalize());
+    ray.far = dist - 0.13;
+    const blocked = ray.intersectObjects(
+      walls.filter((b) => b !== e && visible(b.m)).map((b) => b.m),
+      false,
+    ).length;
+    ray.far = Infinity;
+    return !blocked;
+  }
   function proximity() {
     let best = 7;
     nearest = null;
     const eye = hero.p.clone();
-    eye.y += 4.2;
+    eye.y += state.crouch ? 3 : 5;
+    ray.setFromCamera({ x: 0, y: 0 }, camera);
+    const hit = ray
+      .intersectObjects(meshes, false)
+      .find((a) => visible(a.object) && a.point.y < c.clipPlane.constant);
+    const aimed = hit && byId.get(hit.object.name);
+    if (aimed?.info.action && reachable(aimed, hit.point)) {
+      nearest = w.items.get(aimed.info.action) || aimed;
+      best = -1;
+    }
     const gaze = camera.getWorldDirection(new V());
     for (const e of options) {
+      if (best < 0) break;
       if (
+        e.device?.kind === 'Floor drain' ||
         !visible(e.m) ||
         e.info.f !== state.f ||
         e.route ||
@@ -798,16 +913,11 @@ export function studio(c) {
       const delta = e.box.getCenter(new V()).sub(eye),
         dist = delta.length();
       if (dist > 6.5) continue;
-      const score = dist + 3 * (1 - delta.normalize().dot(gaze));
+      const alignment = delta.normalize().dot(gaze);
+      if (alignment < 0.24) continue;
+      const score = dist * 0.6 + 6 * (1 - alignment);
       if (score >= best) continue;
-      ray.set(eye, delta);
-      ray.far = dist - 0.13;
-      const walls = w.entries
-        .filter((b) => b !== e && visible(b.m) && ['Wall', 'Door'].includes(b.info.kind))
-        .map((b) => b.m);
-      const obscured = ray.intersectObjects(walls, false).length;
-      ray.far = Infinity;
-      if (obscured) continue;
+      if (!reachable(e, e.box.getCenter(new V()))) continue;
       if (score < best) {
         best = score;
         nearest = e;
@@ -861,11 +971,28 @@ export function studio(c) {
         e.device.kind,
       ),
   );
+  const switches = options
+    .filter((e) => e.device?.kind === 'Switch')
+    .map((e) => ({ e, loads: w.lights.filter((a) => a.device.switch === e.device.id) }));
   function lighting(dt) {
+    for (const { e, loads } of switches) {
+      const lit = loads.some((a) => active(sim, a.device));
+      if (e.rocker) {
+        e.rocker.rotation[e.info.size[0] < e.info.size[2] ? 'z' : 'x'] = lit ? 0.22 : -0.22;
+        e.rocker.material.emissiveIntensity = lit ? 0.55 : 0;
+      }
+    }
     const sun = Math.max(0, Math.sin(((sim.hour - 6) * Math.PI) / 12));
+    const realistic =
+      $('appearance').selectedIndex === 0 &&
+      !transparent &&
+      !isolated &&
+      $('view-mode').value === 'realistic' &&
+      tab !== 2;
+    finishFrame(sun, realistic);
     scene.background.copy(night).lerp(sky, sun);
-    hemi.intensity = 0.14 + sun * 1.55;
-    fillLight.intensity = sun * 0.55;
+    hemi.intensity = 0.085 + sun * (state.walking ? 0.68 : 1.34);
+    fillLight.intensity = sun * 0.32;
     dirLight.intensity = sun * 2.15;
     const angle = ((sim.hour - 12) * Math.PI) / 12 + ((Number(site.Bearing) || 0) * Math.PI) / 180;
     dirLight.position.set(19 + 60 * Math.sin(angle), 10 + sun * 60, 30 + 50 * Math.cos(angle));
@@ -874,9 +1001,9 @@ export function studio(c) {
       const { m, device: d } = e,
         cfg = lamp(sim, d),
         lit = ui.stage >= 13 && visible(m) && active(sim, d);
-      const [watts, w, h] = styles[cfg.style];
-      m.scale.set(w, h, w);
-      m.position.y = e.base.y - (h - 0.22) * 0.35;
+      const [watts, , h] = styles[cfg.style];
+      m.geometry = lamps[cfg.style];
+      m.position.y = e.base.y + (styles[d.style][2] - h) / 2;
       e.mat.emissive.setHex(
         cfg.temp <= 3000
           ? cfg.temp === 2700
@@ -895,11 +1022,12 @@ export function studio(c) {
         candidates.push({
           p,
           color: e.mat.emissive,
-          power: watts * cfg.dim * 0.019,
+          power: watts * cfg.dim * 0.012,
           dist: p.distanceToSquared(camera.position),
         });
       }
     });
+    fx(dt, state.walking, realistic, sun, sim.scenario === 'Heavy rainfall');
     candidates.sort((a, b) => a.dist - b.dist);
     lightPool.forEach((l, i) => {
       const a = candidates[i];
@@ -916,13 +1044,31 @@ export function studio(c) {
     }
     for (const e of options) if (e.device?.kind === 'Fan' && active(sim, e.device)) e.m.rotation.y += dt * 6;
   }
+  const valves = options.filter((e) => e.info.kind === 'Valve');
+  const toilets = options.filter((e) => e.water);
   function hydraulics(dt) {
+    for (const valve of valves)
+      valve.m.rotation.z = sim.closed[valve.info.action.split(' ')[0]] ? Math.PI / 2 : 0;
     rain.visible = sim.scenario === 'Heavy rainfall';
     if (rain.visible) {
-      for (let i = 1; i < drops.length; i += 3) drops[i] = (drops[i] + 35 - dt * 24) % 35;
+      for (let i = 1; i < drops.length; i += 3) {
+        const overHouse =
+          drops[i - 1] >= 0 && drops[i - 1] <= plot.width && drops[i + 1] >= 0 && drops[i + 1] <= plot.house;
+        const min = overHouse ? (floor2Group.visible ? 20.91 : 10.96) : 0;
+        drops[i] -= dt * 24;
+        if (drops[i] < min) drops[i] = 35;
+      }
       rain.geometry.attributes.position.needsUpdate = true;
     }
-    for (const { d, m } of streams) m.visible = active(sim, d) && visible(w.items.get(d.id).m);
+    for (const { d, m } of streams) {
+      m.visible = active(sim, d) && visible(w.items.get(d.id).m);
+      if (m.visible) m.children[0].material.opacity = 0.56 + 0.13 * Math.sin(sim.elapsed * 27);
+    }
+    for (const e of toilets) {
+      const flushing = active(sim, e.device);
+      e.water.m.position.y = e.water.base.y + (flushing ? 0.065 * Math.sin(sim.elapsed * 9) : 0);
+      e.water.m.scale.setScalar(flushing ? 1.24 : 1);
+    }
     for (const [id, t] of Object.entries(flushes))
       if (sim.elapsed >= t) {
         sim.on[id] = false;

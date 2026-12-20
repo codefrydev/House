@@ -1,5 +1,13 @@
 // World coordinates are [width, elevation, depth] in feet, origin at back left.
 export const plot = { width: 38, depth: 59.8333, house: 47.8333, outer: 0.75, parapet: 2.5 };
+// Illustrative eccentric pads. Keep the existing grid, full pad area and
+// column footprint. Clip only the bedding margin at a plot edge.
+export function foundationCenter(x, z, half = 2) {
+  return [Math.max(half, Math.min(plot.width - half, x)), Math.max(half, Math.min(plot.depth - half, z))];
+}
+export function pipeRadius(system) {
+  return system === 'Drain' ? 0.103 : system === 'Air' ? 0.14 : 0.054;
+}
 export const floors = [1, 10.9, 20.8];
 export const stages = [
   'Site survey',
@@ -95,7 +103,7 @@ export function network() {
     routes = [];
   function route(id, system, points, f, stage = 10) {
     const path = points.filter((p, i) => !i || distance(p, points[i - 1]) > 0.001);
-    routes.push({ id, system, points: path, f, stage, feet: length(path) });
+    routes.push({ id, system, radius: pipeRadius(system), points: path, f, stage, feet: length(path) });
     return id;
   }
   const boards = [
@@ -152,8 +160,8 @@ export function network() {
     'Rain',
     [
       [22, 10.96, 46],
-      [22, 10.45, 46],
-      [37, 10.45, 46],
+      [22, 8.6, 46],
+      [37, 8.6, 46],
       [37, -1, 46],
     ],
     1,
@@ -162,7 +170,8 @@ export function network() {
     'Sewer',
     'Drain',
     [
-      [35, -1.9, 48],
+      [33, -1.9, 48],
+      [33, -2, 51],
       [35, -2.1, 55],
       [35, -2.25, plot.depth],
     ],
@@ -177,10 +186,45 @@ export function network() {
     5,
   );
   route('Riser', 'Power', boards.slice(0, 2), 1);
-  route('Earth', 'Power', [boards[0], [23.35, 1, 39], [23.35, 1, 49], [23.35, -3, 49]], 0);
+  route('Earth', 'Power', [boards[0], [23.35, 1.4, 39], [23.35, 1.4, 50.5], [23.35, -3, 50.5]], 0);
   route('Solar', 'Power', [boards[1], [23.35, 21.2, 39], [31, 21.2, 39]], 2);
   route('Backup', 'Power', [[23, 2, 40], [23.35, 2, 40], boards[0]], 0);
   const router = [17, 7, 35.4];
+  // Keep horizontal distribution away from door heads and corner posts.
+  function conduit(start, end, level, channel) {
+    const [sx, , sz] = start,
+      [x, , z] = end;
+    let way = [
+      [sx, level, sz],
+      [sx, level, channel],
+      [x, level, channel],
+      [x, level, z],
+    ];
+    if (level > 17 && level < 19 && z < 8 && x > 14 && x < 24) {
+      const chase = x < 19 ? 18.1 : 19.9;
+      way =
+        sz < 8
+          ? [
+              [sx, level, sz],
+              [x, level, sz],
+              [x, level, z],
+            ]
+          : [
+              [sx, level, sz],
+              [sx, level, 10],
+              [chase, level, 10],
+              [chase, level, z],
+              [x, level, z],
+            ];
+    }
+    if (z === 48.4)
+      way = [
+        [sx, level, sz],
+        [x, level, sz],
+        [x, level, z],
+      ];
+    return [start, ...way, end];
+  }
   function device(r, kind, pos, load = 'Sockets', options = {}) {
     let f = r.f,
       h = floors[f],
@@ -198,27 +242,32 @@ export function network() {
       ...options,
     };
     const [x, y, z] = pos,
-      [a, , b] = boards[f],
       level = h + (f === 2 ? 0.3 : f ? 7.32 : 7.68);
     const sw = [r.wall[0], h + 4, r.wall[1]];
     let via = !!options.style;
     if (via) d.switch = r.id + '-Switch';
-    const [u, , v] = via ? sw : pos;
+
+    const channel =
+      z < 11.7
+        ? 10
+        : z > 46
+          ? 49
+          : z > 32 && z < 36
+            ? 34
+            : z > 28 && z < 32
+              ? 29.5
+              : z > 19 && z < 28
+                ? 20.55
+                : z;
     if (via) {
-      d.paths.push(
-        d.switch + ' feed',
-        route(id + ' feed', 'Power', [sw, [u, level, v], [x, level, v], [x, level, z], pos], f),
-      );
-    } else
-      d.paths.push(
-        route(id + ' feed', 'Power', [boards[f], [a, level, b], [a, level, v], [u, level, v], pos], f),
-      );
+      d.paths.push(d.switch + ' feed', route(id + ' feed', 'Power', conduit(sw, pos, level, channel), f));
+    } else d.paths.push(route(id + ' feed', 'Power', conduit(boards[f], pos, level, channel), f));
     if (load === 'Data')
       d.paths.push(
         route(
           id + ' signal',
           'Data',
-          [router, [17, level + 0.14, 35.4], [x, level + 0.14, 35.4], [x, level + 0.14, z], pos],
+          [router, [17, 7, 34], ...conduit([17, 7, 34], pos, level + 0.12, channel).slice(1)],
           f,
         ),
       );
@@ -271,8 +320,9 @@ export function network() {
         [
           [stack, 21.9, sz],
           [stack, -1.35, sz],
-          [stack, -1.7, 48],
-          [35, -1.9, 48],
+          [stack, -1.48, 44],
+          [33, -1.65, 44],
+          [33, -1.9, 48],
         ],
         0,
       );
@@ -323,9 +373,10 @@ export function network() {
       );
     if (large || bed) {
       device(r, 'Fan', [x, h + 7.75, large ? 24 : z], 'Fans');
-      const condenser = large ? 34 : x < 19 ? 4 + f * 3 : 34 - f * 3;
-      const ax = large ? u : u + (u < 19 ? -0.52 : 0.52),
-        az = large ? v - 0.54 : v;
+      const condenser = large ? 26 : x < 19 ? 4 + f * 3 : 34 - f * 3;
+      const rear = bed && b < 10;
+      const ax = rear ? (x < 19 ? 8.6 : 29.4) : large ? u : u + (u < 19 ? -0.52 : 0.52),
+        az = rear ? 11.35 : large ? v - 0.54 : x > 19 ? 39.05 : v;
       const ac = device(r, 'AC', [ax, h + 7.3, az], 'Cooling');
       ac.paths.push(
         route(
@@ -346,9 +397,10 @@ export function network() {
           'Drain',
           [
             [ax, h + 7.3, az],
-            [ax, f ? h - 0.2 : -0.7, az],
-            [35, f ? h - 0.6 : -1, az],
-            [35, -1.9, 48],
+            [ax, -0.68, az],
+            [ax, -0.86, 44],
+            [33, -1.12, 44],
+            [33, -1.9, 48],
           ],
           f,
         ),
@@ -364,17 +416,16 @@ export function network() {
     if (bed) light('Bedside', x < 19 ? 2.1 : 35.9, h + 2.45, b + 8.92, 'Sconce');
     if (!outdoor && !bath) device(r, 'Outlet', [u, h + 1.5, v]);
     if (bath || kitchen) {
-      const exhaust = device(r, 'Exhaust', [u, h + 7.8, v], 'Fans');
+      const rearBath = bath && x < 30;
+      const ventX = rearBath ? (x < 19 ? 18.3 : 19.7) : u,
+        ventZ = rearBath ? 1.15 : name === 'Kitchen 1' ? 21.4 : v,
+        ventY = h + (rearBath ? 7.6 : 7.8);
+      const exhaust = device(r, 'Exhaust', [ventX, ventY, ventZ], 'Fans');
       exhaust.paths.push(
         route(
           r.id + ' duct',
           'Air',
-          [
-            [u, h + 7.8, v],
-            [u, h + 8.2, v],
-            [x, h + 8.2, v],
-            x > 30 ? [38, h + 8.2, v] : kitchen ? [0, h + 8.2, v] : [x, h + 8.2, 0],
-          ],
+          [[ventX, ventY, ventZ], rearBath ? [ventX, ventY, 0] : x > 30 ? [38, ventY, ventZ] : [0, ventY, v]],
           f,
         ),
       );
@@ -390,7 +441,7 @@ export function network() {
       water(r, 'Basin', [bx, h + 2.74, bz], true);
       water(r, 'Shower', [sx, h + 6.8, sz], true);
       water(r, 'Floor drain', [sx, h + 0.2, sz + 0.7]);
-      light('Mirror', bx, h + 6, bz, 'Spot');
+      light('Mirror', bx + (x > 30 ? 0 : x < 19 ? 0.74 : -0.74), h + 6, bz + (x > 30 ? 0.74 : 0), 'Spot');
     }
     if (kitchen) {
       const left = x < 10,

@@ -1,5 +1,5 @@
 import {studio} from './studio.js'
-import {plot, floors, locate, network} from './building.js'
+import {plot, floors, locate, network, foundationCenter} from './building.js'
 const services=network(), openings=[]
 let session
 function register(axis,x0,x1,z0,z1,ops,base){
@@ -392,14 +392,14 @@ addSwingArc(16.5, HOUSE_D - 0.1, 2.2, -Math.PI / 2, 0);
 addSwingArc(21.5, HOUSE_D - 0.1, 2.2, Math.PI, Math.PI * 1.5);
 
 // Interior Door Leaves (open into rooms so every doorway is clearly visible) + Swing Arcs
-addSwingArc(11.08, 11.75, 2.67, Math.PI, Math.PI * 1.5);
-addSwingArc(26.92, 11.75, 2.67, -Math.PI / 2, 0);
+addSwingArc(13.55, 12, 2.67, Math.PI, Math.PI * 1.5);
+addSwingArc(27.12, 12, 2.67, Math.PI, Math.PI * 1.5);
 addSwingArc(14.75, 7.83, 2.33, -Math.PI / 2, 0);
 addSwingArc(23.25, 7.83, 2.33, Math.PI, Math.PI * 1.5);
 addSwingArc(31.25, 12.6, 2.33, 0, Math.PI / 2);
 addSwingArc(7.25, 21.25, 2.67, Math.PI, Math.PI * 1.5);
-addSwingArc(13.75, 36.3, 2.67, Math.PI / 2, Math.PI);
-addSwingArc(24.25, 36.08, 2.67, 0, Math.PI / 2);
+addSwingArc(14, 36.42, 2.67, Math.PI / 2, Math.PI);
+addSwingArc(24.45, 35.83, 2.67, 0, Math.PI / 2);
 
 // Puja Room & Kitchen 1 Arch Jambs/Lintels
 addBox(winFramesGroup, 5.2, 30.9, BASE_H + .065, 5.8, 31.1, DOOR_H + 0.3, matWoodMed);
@@ -418,8 +418,8 @@ addWallX(14.25, 18.75, 7.83, 8.33, matIntWall, [[14.75, 17.08, BASE_H, DOOR_H]])
 addWallX(19.25, 23.75, 7.83, 8.33, matIntWall, [[20.92, 23.25, BASE_H, DOOR_H]]);
 
 addWallX(EXT_T, PLOT_W - EXT_T, 11.75, 12.25, matIntWall, [
-  [11.08, 13.75, BASE_H, DOOR_H],  // Bed 3 D2 (32"x84")
-  [24.25, 26.92, BASE_H, DOOR_H],  // Bed 4 D1 (32"x84")
+  [10.88, 13.55, BASE_H, DOOR_H],  // Bed 3 D2 (32"x84")
+  [24.45, 27.12, BASE_H, DOOR_H],  // Bed 4 D1 (32"x84")
 ]);
 addWallY(14.25, 14.75, 12.25, 14.0, matIntWall);
 addWallY(23.25, 23.75, 12.25, 14.0, matIntWall);
@@ -442,12 +442,13 @@ addWallX(27.25, PLOT_W - EXT_T, 28.25, 28.75, matIntWall);
 // Front Row
 addWallX(EXT_T, 13.75, 35.58, 36.08, matIntWall);
 addWallX(14.25, 19.25, 35.58, 36.08, matIntWall); // 5'-0" extended TV / foyer privacy wall
-addWallY(13.75, 14.25, 35.58, HOUSE_D - EXT_T, matIntWall, [[36.3, 38.97, BASE_H, DOOR_H]]); // Bed 1 D1 (32"x84")
+addWallY(13.75, 14.25, 35.58, HOUSE_D - EXT_T, matIntWall, [[36.42, 39.09, BASE_H, DOOR_H]]); // Bed 1 D1 (32"x84")
 
-// Bedroom 2 + Study Nook (D1 door is horizontal at y=35.58..36.08, x=24.25..26.92)
+// Bedroom 2 + Study Nook (D1 door is horizontal at y=35.58..36.08, x=24.45..27.12)
 addWallY(23.75, 24.25, 35.58, HOUSE_D - EXT_T, matIntWall);
-addWallY(26.92, 27.42, 28.75, 36.08, matIntWall);
-addWallX(24.25, 26.92, 35.58, 36.08, matIntWall, [[24.25, 26.92, BASE_H, DOOR_H]]);
+addWallY(26.92, 27.42, 28.75, 35.25, matIntWall);
+addWallY(27.12, 27.42, 35.25, 36.08, matIntWall); // local jamb return
+addWallX(24.25, 27.12, 35.58, 36.08, matIntWall, [[24.45, 27.12, BASE_H, DOOR_H]]);
 
 // Front Boundary Walls, Driveway Gate (aligned to 15'-0" parking bay x=22.0..37.4) & Planters
 const WALL_LOW_H = PATIO_H + 2.2;
@@ -547,14 +548,6 @@ addBox(furnitureGroup, 27.5, 19.5, BASE_H, 29.5, 21.5, BASE_H + 5.8, matSteel);
 // Living room rug under coffee table (cleanly above floor finish at BASE_H + 0.06)
 const matRug = new THREE.MeshStandardMaterial({ color: 0x7c6f64, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 addBox(furnitureGroup, 9.8, 21.2, BASE_H + 0.08, 15.6, 27.0, BASE_H + 0.14, matRug);
-// Bathroom shower trays & mirrors
-addBox(furnitureGroup, 14.4, 1.0, BASE_H + 0.08, 17.0, 3.6, BASE_H + 0.18, matWhite);
-addBox(furnitureGroup, 21.0, 1.0, BASE_H + 0.08, 23.6, 3.6, BASE_H + 0.18, matWhite);
-addBox(furnitureGroup, 34.5, 12.4, BASE_H + 0.08, 37.1, 15.2, BASE_H + 0.18, matWhite);
-addBox(furnitureGroup, 18.62, 6.1, BASE_H + 3.4, 18.73, 7.6, BASE_H + 5.6, matGlass);
-addBox(furnitureGroup, 19.27, 6.1, BASE_H + 3.4, 19.38, 7.6, BASE_H + 5.6, matGlass);
-addBox(furnitureGroup, 31.6, 18.58, BASE_H + 3.4, 33.4, 18.72, BASE_H + 5.6, matGlass);
-
 // Fireplace, Raised Hearth & Vertical Chimney Breast (between Kitchen 2 & Puja Room, y=23.5..28.5)
 const matHearth = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
 const matFirebrick = new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.85 });
@@ -590,7 +583,8 @@ addBox(floor2Group, cx1, cy0, f2Base, PLOT_W, cy1, f2Floor, matSlab);
 addBox(floor2Group, 0.75, 0.75, f2Floor + 0.02, 13.75, 11.75, f2Floor + 0.06, matWoodFloor);
 addBox(floor2Group, 24.25, 0.75, f2Floor + 0.02, 37.25, 11.75, f2Floor + 0.06, matWoodFloor);
 addBox(floor2Group, 0.75, 36.08, f2Floor + 0.02, 13.75, 47.08, f2Floor + 0.06, matWoodFloor);
-addBox(floor2Group, 24.25, 35.58, f2Floor + 0.02, 37.25, 47.08, f2Floor + 0.06, matWoodFloor);
+addBox(floor2Group, 24.25, 36.08, f2Floor + 0.02, 37.25, 47.08, f2Floor + 0.06, matWoodFloor);
+for (const [l,r] of [[24.45,27.12],[27.42,37.25]]) addBox(floor2Group,l,35.58,f2Floor+.02,r,36.08,f2Floor+.06,matWoodFloor);
 for(const x of [14.25,19.25]) addBox(floor2Group, x, 0.75, f2Floor + 0.02, x + 4.5, 7.83, f2Floor + 0.06, matBathFloor);
 addBox(floor2Group, 0.75, 12.25, f2Floor + 0.02, 37.25, cy0, f2Floor + 0.06, matMarble);
 addBox(floor2Group, cx1, cy0, f2Floor + 0.02, 37.25, cy1, f2Floor + 0.06, matMarble);
@@ -671,14 +665,15 @@ addF2WallY(23.75, 24.25, EXT_T, 8.33, matIntWall);
 addF2WallX(14.25, 18.75, 7.83, 8.33, matIntWall, [[14.75, 17.08, f2Floor, f2Door]]);
 addF2WallX(19.25, 23.75, 7.83, 8.33, matIntWall, [[20.92, 23.25, f2Floor, f2Door]]);
 addF2WallX(EXT_T, PLOT_W - EXT_T, 11.75, 12.25, matIntWall, [
-  [11.08, 13.75, f2Floor, f2Door], [24.25, 26.92, f2Floor, f2Door],
+  [10.88, 13.55, f2Floor, f2Door], [24.45, 27.12, f2Floor, f2Door],
 ]);
-addF2WallX(EXT_T, 13.75, 35.58, 36.08, matIntWall, [[11.0, 13.67, f2Floor, f2Door]]);
+addF2WallX(EXT_T, 13.75, 35.58, 36.08, matIntWall, [[10.88, 13.55, f2Floor, f2Door]]);
 addF2WallY(13.75, 14.25, 35.58, HOUSE_D - EXT_T, matIntWall);
 addF2WallX(14.25, 23.75, 40.58, 41.08, matIntWall, [[17.5, 20.5, f2Floor, f2Door]]);
 addF2WallY(23.75, 24.25, 35.58, HOUSE_D - EXT_T, matIntWall);
-addF2WallY(26.92, 27.42, 28.75, 36.08, matIntWall);
-addF2WallX(24.25, 26.92, 35.58, 36.08, matIntWall, [[24.25, 26.92, f2Floor, f2Door]]);
+addF2WallY(26.92, 27.42, 28.75, 35.25, matIntWall);
+addF2WallY(27.12, 27.42, 35.25, 36.08, matIntWall); // local jamb return
+addF2WallX(24.25, 27.12, 35.58, 36.08, matIntWall, [[24.45, 27.12, f2Floor, f2Door]]);
 
 // Floor 2 Door Leaves
 
@@ -713,7 +708,7 @@ addBox(f2FurnitureGroup, 19.4, 6.2, f2Floor, 21.2, 7.5, f2Floor + 2.7, matWhite)
 
 // 4c. Removable Roof (sits cleanly on top of walls at WALL_H; no interior stairwell/mumty — external stairs later)
 const matRoof = new THREE.MeshStandardMaterial({ color: 0x3f4756, roughness: 0.72 });
-const eave = 0.6;
+const eave = 0.6; // front only, within the yard
 const slabT = floors[2]-f2Top;
 const lipH = 0.55;
 const lipT = 0.45;
@@ -721,7 +716,7 @@ const clr = 0.15;
 const roofTop = WALL_H + slabT;
 
 // Solid roof slab (with eave overhang)
-for(const [a,b,c,d] of [[-eave,-eave,38+eave,cy0],[-eave,cy1,38+eave,HOUSE_D+eave],[-eave,cy0,cx0,cy1],[cx1,cy0,38+eave,cy1]]) addBox(roofGroup,a,b,WALL_H,c,d,roofTop,matRoof);
+for(const [a,b,c,d] of [[0,0,PLOT_W,cy0],[0,cy1,PLOT_W,HOUSE_D+eave],[0,cy0,cx0,cy1],[cx1,cy0,PLOT_W,cy1]]) addBox(roofGroup,a,b,WALL_H,c,d,roofTop,matRoof);
 addBox(roofGroup,cx0,cy0,WALL_H,cx1,cy1,roofTop,matIntWall);
 
 // Terrace parapet walls (2.5 ft high, 0.5 ft thick) + Overhead Water Tank
@@ -951,7 +946,8 @@ columnsGroup.add(f2FrameGroup);
 const plinthY = 0.5;
 colCoords.forEach(([cx, cy]) => {
   // Isolated RCC Footing (4'-0" x 4'-0" x 1'-3" below ground)
-  const f = addBox(columnsGroup, cx - 2.0, cy - 2.0, -3.0, cx + 2.0, cy + 2.0, -1.75, matXrayFooting);
+  const [px,pz] = foundationCenter(cx,cy);
+  const f = addBox(columnsGroup, px - 2.0, pz - 2.0, -3.0, px + 2.0, pz + 2.0, -1.75, matXrayFooting);
   if (f) footingMeshes.push(f);
   // Column Pedestal + Ground Floor Column (proud of brick walls & beams at top to prevent Z-fighting)
   const m = addBox(columnsGroup, cx - 0.375, cy - 0.5, -1.75, cx + 0.375, cy + 0.5, WALL_H + 0.45, matXraySteel);
@@ -1543,7 +1539,7 @@ function downloadBlob(blob, filename) {
 
 session=studio({scene,camera,renderer,controls,dirLight,fillLight,hemi,groundPlane,clipPlane,
 rootGroup,structureGroup,wallCutawayGroup,furnitureGroup,f2FurnitureGroup,doorsGroup,f2DoorsGroup,winFramesGroup,roofGroup,columnsGroup,f2FrameGroup,floor2Group,printLugs,
-matGlass,matSlab,matFrame,matWoodDark,matWhite,matSofa,matCounter,matIntWall,matExtWall,matSteel,matWoodMed,matRug,matPlant,
+matWoodFloor,matMarble,matBathFloor,matPaver,matFlame,matGlass,matSlab,matFrame,matWoodDark,matWhite,matSofa,matCounter,matIntWall,matExtWall,matSteel,matWoodMed,matRug,matPlant,
 colCoords,openings,services,downloadBlob,scaleSelect,setCamera,applyViewMode,toggleUI,originalMaterials,measuring:()=>measureActive})
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;

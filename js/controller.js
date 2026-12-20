@@ -22,6 +22,7 @@ export function controller() {
     previous = held;
     const [x, y, u, v] = pad?.axes ?? [];
     return {
+      index,
       connected: !!pad,
       disconnected,
       pressed,
@@ -30,4 +31,44 @@ export function controller() {
       run: held.has(10) || held.has(7),
     };
   };
+}
+
+// Browser rumble is optional. Missing hardware and rejected effects must never
+// block an interaction or leave the motor running on pause.
+const pulses = {
+  switch: [42, 0.07, 0.35],
+  door: [105, 0.28, 0.16],
+  water: [150, 0.13, 0.22],
+  flush: [310, 0.34, 0.26],
+  fault: [165, 0.52, 0.42],
+  step: [32, 0.08, 0.04],
+  impact: [75, 0.31, 0.09],
+};
+export function haptics() {
+  let actuator,
+    last = 0;
+  function stop() {
+    try {
+      actuator?.reset?.()?.catch(() => {});
+    } catch {}
+    actuator = null;
+  }
+  function pulse(kind, index, enabled = true) {
+    if (!enabled || index == null) return;
+    const now = performance.now();
+    if (kind === 'step' && now < last + 180) return;
+    if (kind === 'impact' && now < last + 300) return;
+    try {
+      const pad = navigator.getGamepads?.()[index];
+      actuator = pad?.vibrationActuator ?? pad?.hapticActuators?.[0];
+      if (!actuator) return;
+      const [duration, strongMagnitude, weakMagnitude] = pulses[kind] ?? pulses.switch;
+      last = now;
+      const result = actuator.playEffect
+        ? actuator.playEffect('dual-rumble', { duration, strongMagnitude, weakMagnitude, startDelay: 0 })
+        : actuator.pulse?.(Math.max(strongMagnitude, weakMagnitude), duration);
+      result?.catch(() => {});
+    } catch {}
+  }
+  return { pulse, stop };
 }
