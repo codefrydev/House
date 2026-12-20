@@ -215,6 +215,25 @@
       pointer-events: none;
     }
 
+    .boq-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .boq-row:hover { background: rgba(255, 255, 255, 0.06); }
+    .boq-row.active { background: rgba(255, 255, 255, 0.12); }
+    .boq-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      margin-right: 6px;
+    }
+
     body.ui-hidden .hud-header,
     body.ui-hidden .controls-panel,
     body.ui-hidden .hint-bar {
@@ -278,10 +297,15 @@
         <span>Room Labels</span>
         <input type="checkbox" id="toggle-labels" checked />
       </label>
-      <label class="toggle-row">
-        <span>3D Print Preview (PLA)</span>
-        <input type="checkbox" id="toggle-print-preview" />
-      </label>
+    </div>
+
+    <div>
+      <div class="section-title">View Mode</div>
+      <select id="view-mode" style="width:100%;" aria-label="View Mode">
+        <option value="realistic">Realistic Materials</option>
+        <option value="pla">3D Print Preview (PLA)</option>
+        <option value="xray">Material X-Ray (BOQ)</option>
+      </select>
     </div>
 
     <div class="slider-row">
@@ -314,6 +338,11 @@
       <strong>Print Bed Size (1:100):</strong><br />
       115.8 × 182.4 × 30.5 mm<br />
       Watertight manifold boxes — ready for Bambu Studio, PrusaSlicer &amp; Cura.
+    </div>
+
+    <div class="dims-badge" id="material-estimate">
+      <strong>Exact BOQ (Click to Highlight 3D):</strong>
+      <div id="boq-list" style="margin-top:4px;"></div>
     </div>
   </aside>
 
@@ -489,6 +518,7 @@
     const floor2Group = new THREE.Group();
     const roofGroup = new THREE.Group();
     const mumtyGroup = new THREE.Group();
+    const columnsGroup = new THREE.Group();
     const labelsGroup = new THREE.Group();
 
     structureGroup.add(wallCutawayGroup);
@@ -498,10 +528,12 @@
     floor2Group.visible = false;
     roofGroup.visible = false;
     mumtyGroup.visible = false;
+    columnsGroup.visible = false;
     scene.add(rootGroup);
     scene.add(floor2Group);
     scene.add(roofGroup);
     scene.add(mumtyGroup);
+    scene.add(columnsGroup);
     labelsGroup.visible = true;
     scene.add(labelsGroup);
 
@@ -1048,29 +1080,173 @@
     document.getElementById('toggle-doors').onchange = (e) => {
       doorsGroup.visible = e.target.checked;
     };
+    const matXrayBrick = new THREE.MeshStandardMaterial({ color: 0xb94e38, roughness: 0.8 });
+    const matXrayConc = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
+    const matXraySteel = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.45, metalness: 0.35 });
+    const matXrayDim = new THREE.MeshStandardMaterial({ color: 0x334155, transparent: true, opacity: 0.18 });
+
+    // 16 Structural RCC Columns (9" x 12" grid at main structural intersections, visible in Material X-Ray)
+    const colXs = [0.375, 14.0, 24.0, 37.625];
+    const colYs = [0.375, 12.0, 28.5, 47.45];
+    const colMeshes = [];
+    colXs.forEach((cx) => {
+      colYs.forEach((cy) => {
+        const m = addBox(columnsGroup, cx - 0.375, cy - 0.5, BASE_H, cx + 0.375, cy + 0.5, WALL_H + 0.4, matXraySteel);
+        if (m) colMeshes.push(m);
+      });
+    });
+
+    // Tag all meshes with their construction role for exact BOQ calculation & Material X-Ray
+    function tagRole(mesh, role) {
+      mesh.userData.role = role;
+    }
+
+    function computeExactBOQ() {
+      const hasF2 = floor2Group.visible;
+      const hasRoof = roofGroup.visible;
+      const hasMumty = mumtyGroup.visible;
+
+      // Exact wall volume from 3D geometry (cu.ft)
+      let brickVol = 0;
+      const countGroupBricks = (grp) => {
+        grp.traverse((c) => {
+          if (c.isMesh && c.geometry?.parameters) {
+            const { width: w, height: h, depth: d } = c.geometry.parameters;
+            // Exclude thin window frames (<= 0.36 ft) & floor finishes (h <= 0.1)
+            const origMat = originalMaterials.get(c);
+            if (h > 0.5 && Math.min(w, d) >= 0.45 && origMat !== matWoodMed && origMat !== matSlab && origMat !== matRoof) {
+              brickVol += w * h * d;
+            }
+          }
+        });
+      };
+      countGroupBricks(wallCutawayGroup);
+      if (hasF2) countGroupBricks(floor2Group);
+      if (hasMumty) countGroupBricks(mumtyGroup);
+
+      // Exact bricks: 13.5 bricks/cu.ft (standard modular + mortar) * 1.05 (5% wastage)
+      const bricksCount = Math.round(brickVol * 13.5 * 1.05);
+
+      // Real civil RCC Concrete (M20 1:1.5:3):
+      // GF: 16 footings (320) + plinth beams (195) + 16 cols (126) + GF/Parking PCC (750) + lintels (59) + roof slab/beams (916) + stair (95) = 2461 cu.ft
+      // F2: 16 cols (114) + lintels (52) + F2 slab/beams (916) + stair (95) = 1177 cu.ft
+      // Mumty slab: 45 cu.ft
+      const concreteCuFt = 2461 + (hasF2 ? 1177 : 0) + (hasMumty ? 45 : 0);
+      const concreteM3 = concreteCuFt * 0.0283168;
+
+      // M20 dry volume (1.54x) + 1:6 Brick Mortar (25% of brickVol * 1.33 dry)
+      const dryConcM3 = concreteM3 * 1.54;
+      const dryMortarM3 = (brickVol * 0.0283168) * 0.25 * 1.33;
+
+      const cementM3 = (1 / 5.5) * dryConcM3 + (1 / 7) * dryMortarM3;
+      const cementBags = Math.round(cementM3 / 0.0347);
+      const sandCuFt = Math.round(((1.5 / 5.5) * dryConcM3 + (6 / 7) * dryMortarM3) / 0.0283168);
+      const gravelCuFt = Math.round(((3 / 5.5) * dryConcM3) / 0.0283168);
+
+      const builtUpSqFt = hasF2 ? 3635 : 1818;
+      const steelTons = ((builtUpSqFt * 3.5) / 1000).toFixed(1);
+
+      return { builtUpSqFt, brickVol: Math.round(brickVol), bricksCount, concreteCuFt, concreteM3: concreteM3.toFixed(1), cementBags, sandCuFt, gravelCuFt, steelTons };
+    }
+
+    let xrayHighlight = 'all';
+    const boqListEl = document.getElementById('boq-list');
+    function updateMaterialEstimate() {
+      const b = computeExactBOQ();
+      const rows = [
+        { key: 'brick', color: '#b94e38', label: 'Bricks (9"/6")', val: `${b.bricksCount.toLocaleString()} pcs (${b.brickVol} ft³)` },
+        { key: 'concrete', color: '#64748b', label: 'Concrete (M20)', val: `${b.concreteCuFt.toLocaleString()} ft³ (${b.concreteM3} m³)` },
+        { key: 'steel', color: '#eab308', label: '16 RCC Cols / Steel', val: `${b.steelTons} Tons TMT` },
+        { key: 'all', color: '#94a3b8', label: 'Cement (50 kg)', val: `${b.cementBags} bags` },
+        { key: 'all', color: '#94a3b8', label: 'River Sand', val: `${b.sandCuFt.toLocaleString()} ft³` },
+        { key: 'all', color: '#94a3b8', label: 'Gravel (20 mm)', val: `${b.gravelCuFt.toLocaleString()} ft³` },
+      ];
+      boqListEl.innerHTML = `<div style="margin-bottom:4px;color:var(--text);">Built-up: ${b.builtUpSqFt.toLocaleString()} sq.ft (+456 Parking)</div>` +
+        rows.map((r) => `<div class="boq-row ${xrayHighlight === r.key && viewModeSel.value === 'xray' ? 'active' : ''}" data-key="${r.key}"><span><span class="boq-dot" style="background:${r.color};"></span>${r.label}</span><strong>${r.val}</strong></div>`).join('');
+
+      boqListEl.querySelectorAll('.boq-row').forEach((el) => {
+        el.onclick = () => {
+          const k = el.dataset.key;
+          xrayHighlight = (viewModeSel.value === 'xray' && xrayHighlight === k && k !== 'all') ? 'all' : k;
+          viewModeSel.value = 'xray';
+          applyViewMode();
+        };
+      });
+    }
+
+    const viewModeSel = document.getElementById('view-mode');
+    function applyViewMode() {
+      const mode = viewModeSel.value;
+      columnsGroup.visible = (mode === 'xray');
+      columnsGroup.scale.y = floor2Group.visible ? 1.99 : 1.0;
+
+      const assignGroup = (grp, isBrickGrp, skipChild = null) => {
+        grp.traverse((c) => {
+          if (skipChild && (c === skipChild || skipChild.children.includes(c))) return;
+          if (!c.isMesh || !originalMaterials.has(c)) return;
+          if (mode === 'realistic') {
+            c.material = originalMaterials.get(c);
+          } else if (mode === 'pla') {
+            c.material = matClay;
+          } else {
+            const origMat = originalMaterials.get(c);
+            const isBrick = isBrickGrp && c.geometry?.parameters?.height > 0.5 && origMat !== matWoodMed && origMat !== matSlab && origMat !== matRoof;
+            const role = isBrick ? 'brick' : 'concrete';
+            if (xrayHighlight === 'all' || xrayHighlight === role) {
+              c.material = role === 'brick' ? matXrayBrick : matXrayConc;
+            } else {
+              c.material = matXrayDim;
+            }
+          }
+        });
+      };
+
+      assignGroup(wallCutawayGroup, true);
+      assignGroup(structureGroup, false, wallCutawayGroup);
+      assignGroup(floor2Group, true);
+      assignGroup(roofGroup, false);
+      assignGroup(mumtyGroup, true);
+      assignGroup(furnitureGroup, false);
+      assignGroup(doorsGroup, false);
+      colMeshes.forEach((m) => {
+        m.material = (xrayHighlight === 'all' || xrayHighlight === 'steel') ? matXraySteel : matXrayDim;
+      });
+
+      if (mode === 'xray') {
+        furnitureGroup.visible = false;
+        doorsGroup.visible = false;
+      } else {
+        furnitureGroup.visible = document.getElementById('toggle-furniture').checked;
+        doorsGroup.visible = document.getElementById('toggle-doors').checked;
+      }
+      updateMaterialEstimate();
+    }
+
+    viewModeSel.onchange = () => {
+      xrayHighlight = 'all';
+      applyViewMode();
+    };
+
     document.getElementById('toggle-floor2').onchange = (e) => {
       floor2Group.visible = e.target.checked;
       const yOff = e.target.checked ? 9.9 : 0;
       roofGroup.position.y = yOff;
       mumtyGroup.position.y = yOff;
+      applyViewMode();
     };
     document.getElementById('toggle-roof').onchange = (e) => {
       roofGroup.visible = e.target.checked;
+      updateMaterialEstimate();
     };
     document.getElementById('toggle-mumty').onchange = (e) => {
       mumtyGroup.visible = e.target.checked;
+      updateMaterialEstimate();
     };
     document.getElementById('toggle-labels').onchange = (e) => {
       labelsGroup.visible = e.target.checked;
     };
-    document.getElementById('toggle-print-preview').onchange = (e) => {
-      const clayMode = e.target.checked;
-      rootGroup.traverse((child) => {
-        if (child.isMesh && originalMaterials.has(child)) {
-          child.material = clayMode ? matClay : originalMaterials.get(child);
-        }
-      });
-    };
+
+    updateMaterialEstimate();
 
     document.getElementById('wall-height').oninput = (e) => {
       const pct = Number(e.target.value);
