@@ -345,7 +345,7 @@ addBox(doorsGroup, 14.75, 5.5, BASE_H, 14.95, 7.83, DOOR_H, matWoodDark);    // 
 addBox(doorsGroup, 23.05, 5.5, BASE_H, 23.25, 7.83, DOOR_H, matWoodDark);    // Att Toilet 2 D3
 addBox(doorsGroup, 31.25, 12.6, BASE_H, 33.6, 12.8, DOOR_H, matWoodDark);    // Common Toilet D3
 addBox(doorsGroup, 4.75, 21.05, BASE_H, 7.25, 21.25, DOOR_H, matWoodDark);      // Kitchen 2 D2 (flush against bottom wall)
-addBox(doorsGroup, 13.55, 36.08, BASE_H, 13.75, 38.58, DOOR_H, matWoodDark); // Bed 1 D1 (flush against right wall)
+addBox(doorsGroup, 11.25, 36.08, BASE_H, 13.75, 36.28, DOOR_H, matWoodDark); // Bed 1 D1 (from Entrance Foyer, flush against top wall)
 addBox(doorsGroup, 24.25, 36.08, BASE_H, 24.45, 38.58, DOOR_H, matWoodDark);   // Bed 2 D1 (horizontal door, hinged at left)
 
 // 3. Interior Walls
@@ -379,9 +379,9 @@ addWallY(26.75, 27.25, 19.25, 28.75, matIntWall, [[22.5, 27.5, BASE_H, DOOR_H + 
 addWallX(27.25, PLOT_W - EXT_T, 28.25, 28.75, matIntWall);
 
 // Front Row
-addWallX(EXT_T, 13.75, 35.58, 36.08, matIntWall, [[11.0, 13.6, BASE_H, DOOR_H]]);
-// Bedroom 1 right wall (staircase removed — Entrance Foyer opens straight into Living Hall)
-addWallY(13.75, 14.25, 35.58, HOUSE_D - EXT_T, matIntWall);
+addWallX(EXT_T, 13.75, 35.58, 36.08, matIntWall);
+addWallX(14.25, 19.25, 35.58, 36.08, matIntWall); // 5'-0" extended TV / foyer privacy wall
+addWallY(13.75, 14.25, 35.58, HOUSE_D - EXT_T, matIntWall, [[36.3, 38.8, BASE_H, DOOR_H]]); // Bed 1 D1 from Entrance Foyer
 
 // Bedroom 2 + Study Nook (D1 door is horizontal at y=35.58..36.08, x=24.25..26.75)
 addWallY(23.75, 24.25, 35.58, HOUSE_D - EXT_T, matIntWall);
@@ -451,11 +451,13 @@ addBox(furnitureGroup, 35.0, 19.4, BASE_H, 37.1, 28.0, BASE_H + 2.8, matCounter)
 addBox(furnitureGroup, 28.5, 25.8, BASE_H, 35.0, 28.0, BASE_H + 2.8, matCounter);
 addBox(furnitureGroup, 27.4, 19.4, BASE_H, 32.4, 21.6, BASE_H + 2.8, matCounter);
 
-// Living / Dining
+// Living / Dining (open south toward TV/foyer wall, west toward fireplace)
 addBox(furnitureGroup, 10.5, 19.0, BASE_H, 15.0, 21.4, BASE_H + 2.3, matSofa);
 addBox(furnitureGroup, 14.5, 21.6, BASE_H, 17.0, 26.8, BASE_H + 2.3, matSofa);
-addBox(furnitureGroup, 10.5, 27.0, BASE_H, 15.0, 29.4, BASE_H + 2.3, matSofa);
 addBox(furnitureGroup, 11.6, 22.8, BASE_H, 13.6, 25.6, BASE_H + 1.3, matWoodDark);
+// TV Console & Wall-Mounted TV centered on sofa axis along solid Bedroom 1 / foyer wall
+addBox(furnitureGroup, 10.5, 34.2, BASE_H, 15.0, 35.5, BASE_H + 1.8, matWoodDark);
+addBox(furnitureGroup, 10.65, 35.3, BASE_H + 2.2, 14.85, 35.5, BASE_H + 4.6, matCounter);
 
 addBox(furnitureGroup, 19.8, 21.0, BASE_H, 23.2, 27.4, BASE_H + 2.5, matWoodMed);
 [22.0, 24.2, 26.4].forEach((cy) => {

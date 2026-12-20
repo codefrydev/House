@@ -278,8 +278,9 @@ def build_structure(b: STLBuilder):
 
     # 6. Front Row: Bedroom 1, Staircase, Entrance Foyer, Bedroom 2
     # Bedroom 1 (13'-0" x 11'-0")
-    b.add_wall_x(EXT_T, 13.75, 35.58, 36.08, [(11.0, 13.6, BASE_H, DOOR_H)])
-    b.add_wall_y(13.75, 14.25, 35.58, HOUSE_D - EXT_T)  # Bed 1 right wall (open foyer into Living Hall)
+    b.add_wall_x(EXT_T, 13.75, 35.58, 36.08)
+    b.add_wall_x(14.25, 19.25, 35.58, 36.08)  # 5'-0" extended TV / foyer privacy wall
+    b.add_wall_y(13.75, 14.25, 35.58, HOUSE_D - EXT_T, [(36.3, 38.8, BASE_H, DOOR_H)])  # Bed 1 D1 from Entrance Foyer
 
     # Bedroom 2 + Study Nook (D1 door is horizontal at y=35.58..36.08, x=24.25..26.75)
     b.add_wall_y(23.75, 24.25, 35.58, HOUSE_D - EXT_T)  # Solid left wall of Bed 2
@@ -510,11 +511,13 @@ def build_furniture(b: STLBuilder):
     b.add_box(27.4, 19.4, BASE_H, 32.4, 21.6, BASE_H + 2.8)
 
     # Living / Dining Hall
-    # Sofa group (left side of hall)
+    # Sofa group (open south toward TV/foyer wall, west toward fireplace)
     b.add_box(10.5, 19.0, BASE_H, 15.0, 21.4, BASE_H + 2.3)  # Top sofa
     b.add_box(14.5, 21.6, BASE_H, 17.0, 26.8, BASE_H + 2.3)  # Right sofa
-    b.add_box(10.5, 27.0, BASE_H, 15.0, 29.4, BASE_H + 2.3)  # Bottom sofa
     b.add_box(11.6, 22.8, BASE_H, 13.6, 25.6, BASE_H + 1.3)  # Coffee table
+    # TV Console & TV centered on sofa axis along solid Bedroom 1 / foyer wall
+    b.add_box(10.5, 34.2, BASE_H, 15.0, 35.5, BASE_H + 1.8)
+    b.add_box(10.65, 35.3, BASE_H + 2.2, 14.85, 35.5, BASE_H + 4.6)
 
     # Dining Table + 6 chairs (right side of hall)
     b.add_box(19.8, 21.0, BASE_H, 23.2, 27.4, BASE_H + 2.5)
