@@ -403,7 +403,7 @@
     <div class="floating-sep" id="xray-sep" style="display:none;"></div>
     <button data-xray="brick" style="display:none;"><span class="boq-dot" style="background:#b94e38;"></span>Bricks</button>
     <button data-xray="concrete" style="display:none;"><span class="boq-dot" style="background:#64748b;"></span>Concrete</button>
-    <button data-xray="steel" style="display:none;"><span class="boq-dot" style="background:#eab308;"></span>16 Cols</button>
+    <button data-xray="steel" style="display:none;"><span class="boq-dot" style="background:#eab308;"></span>20 Cols</button>
     <div class="floating-sep"></div>
     <button id="float-labels-btn" class="active">Labels</button>
   </div>
@@ -1143,15 +1143,23 @@
     const matXraySteel = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.45, metalness: 0.35 });
     const matXrayDim = new THREE.MeshStandardMaterial({ color: 0x334155, transparent: true, opacity: 0.18 });
 
-    // 16 Structural RCC Columns (9" x 12" grid at main structural intersections, visible in Material X-Ray)
-    const colXs = [0.375, 14.0, 24.0, 37.625];
-    const colYs = [0.375, 12.0, 28.5, 47.45];
+    // 20 Structural RCC Columns (9" x 12" embedded cleanly inside wall intersections — zero floating columns)
+    const colCoords = [
+      // Row 1: Back exterior wall (y = 0.375)
+      [0.375, 0.375], [14.0, 0.375], [24.0, 0.375], [37.625, 0.375],
+      // Row 2: Back row interior wall (y = 12.0)
+      [0.375, 12.0], [14.0, 12.0], [24.0, 12.0], [37.625, 12.0],
+      // Row 3: Middle wing wall corners (Kitchen 2 at y=21.5, Kitchen 1/Study at y=28.5)
+      [0.375, 21.5], [7.5, 21.5], [26.0, 28.5], [37.625, 28.5],
+      // Row 4: Front-row interior wall (y = 35.83)
+      [0.375, 35.83], [14.0, 35.83], [24.0, 35.83], [37.625, 35.83],
+      // Row 5: Front exterior wall (y = 47.455)
+      [0.375, 47.455], [14.0, 47.455], [24.0, 47.455], [37.625, 47.455],
+    ];
     const colMeshes = [];
-    colXs.forEach((cx) => {
-      colYs.forEach((cy) => {
-        const m = addBox(columnsGroup, cx - 0.375, cy - 0.5, BASE_H, cx + 0.375, cy + 0.5, WALL_H + 0.4, matXraySteel);
-        if (m) colMeshes.push(m);
-      });
+    colCoords.forEach(([cx, cy]) => {
+      const m = addBox(columnsGroup, cx - 0.375, cy - 0.45, BASE_H, cx + 0.375, cy + 0.45, WALL_H + 0.4, matXraySteel);
+      if (m) colMeshes.push(m);
     });
 
     // Tag all meshes with their construction role for exact BOQ calculation & Material X-Ray
@@ -1186,10 +1194,10 @@
       const bricksCount = Math.round(brickVol * 13.5 * 1.05);
 
       // Real civil RCC Concrete (M20 1:1.5:3):
-      // GF: 16 footings (320) + plinth beams (195) + 16 cols (126) + GF/Parking PCC (750) + lintels (59) + roof slab/beams (916) + stair (95) = 2461 cu.ft
-      // F2: 16 cols (114) + lintels (52) + F2 slab/beams (916) + stair (95) = 1177 cu.ft
+      // GF: 20 footings (400) + plinth beams (195) + 20 cols (158) + GF/Parking PCC (750) + lintels (59) + roof slab/beams (916) + stair (95) = 2573 cu.ft
+      // F2: 20 cols (142) + lintels (52) + F2 slab/beams (916) + stair (95) = 1205 cu.ft
       // Mumty slab: 45 cu.ft
-      const concreteCuFt = 2461 + (hasF2 ? 1177 : 0) + (hasMumty ? 45 : 0);
+      const concreteCuFt = 2573 + (hasF2 ? 1205 : 0) + (hasMumty ? 45 : 0);
       const concreteM3 = concreteCuFt * 0.0283168;
 
       // M20 dry volume (1.54x) + 1:6 Brick Mortar (25% of brickVol * 1.33 dry)
@@ -1221,7 +1229,7 @@
       const rows = [
         { key: 'brick', color: '#b94e38', label: 'Bricks (9"/6")', val: `${b.bricksCount.toLocaleString()} pcs (${b.brickVol} ft³)` },
         { key: 'concrete', color: '#64748b', label: 'Concrete (M20)', val: `${b.concreteCuFt.toLocaleString()} ft³ (${b.concreteM3} m³)` },
-        { key: 'steel', color: '#eab308', label: '16 RCC Cols / Steel', val: `${b.steelTons} Tons TMT` },
+        { key: 'steel', color: '#eab308', label: '20 RCC Cols / Steel', val: `${b.steelTons} Tons TMT` },
         { key: 'all', color: '#94a3b8', label: 'Cement (50 kg)', val: `${b.cementBags} bags` },
         { key: 'all', color: '#94a3b8', label: 'River Sand', val: `${b.sandCuFt.toLocaleString()} ft³` },
         { key: 'all', color: '#94a3b8', label: 'Gravel (20 mm)', val: `${b.gravelCuFt.toLocaleString()} ft³` },
