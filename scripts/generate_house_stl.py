@@ -2,8 +2,12 @@
 """
 Generate 3D-printable watertight binary STL models of the 38'-0" x 59'-10" House Floor Plan.
 Outputs:
-  - house_structure.stl (architectural walls, openings, stairs, base slab, boundary)
-  - house_furnished.stl (full diorama with furniture & parked car)
+  - house_structure.stl (architectural walls, openings, base slab, boundary)
+  - house_furnished.stl (full diorama with furniture)
+  - house_floor2.stl (stackable second floor module)
+  - house_roof.stl (removable roof with parapet & water tank)
+Note: No interior staircase or mumty — stairs will be external (outside) and
+integrated later when building the second floor / attaching to an adjacent house.
 Scale: 1:100 in millimeters (1 ft = 3.048 mm -> 115.8 mm x 182.4 mm).
 """
 
@@ -213,10 +217,10 @@ def build_structure(b: STLBuilder):
 
     # Right wall (x = 37.25 .. 38.0)
     right_ops = [
-        (3.75, 8.75, WIN_SILL, WIN_HEAD),   # Bedroom 4 W1
-        (14.0, 16.5, VENT_SILL, VENT_HEAD), # Utility V
-        (21.5, 25.5, WIN_SILL, WIN_HEAD),   # Kitchen 1 V/Win
-        (39.0, 44.0, WIN_SILL, WIN_HEAD),   # Bedroom 2 W1
+        (3.75, 8.75, WIN_SILL, WIN_HEAD),   # Bedroom 4 W2
+        (14.0, 16.5, VENT_SILL, VENT_HEAD), # Common Toilet V2
+        (21.5, 25.5, WIN_SILL, WIN_HEAD),   # Kitchen 1 W4
+        (39.0, 44.0, WIN_SILL, WIN_HEAD),   # Bedroom 2 W2
     ]
     b.add_wall_y(PLOT_W - EXT_T, PLOT_W, EXT_T, HOUSE_D - EXT_T, right_ops)
     for oy0, oy1, oz0, oz1 in right_ops:
@@ -238,13 +242,13 @@ def build_structure(b: STLBuilder):
     b.add_wall_y(23.75, 24.25, EXT_T, 8.33)    # Att Toilet 2 / Bed 4 (open vestibule y=8.33..11.75)
 
     # Attached Toilets bottom wall (y = 7.83 .. 8.33)
-    b.add_wall_x(14.25, 18.75, 7.83, 8.33, [(14.75, 17.25, BASE_H, DOOR_H)])
-    b.add_wall_x(19.25, 23.75, 7.83, 8.33, [(20.75, 23.25, BASE_H, DOOR_H)])
+    b.add_wall_x(14.25, 18.75, 7.83, 8.33, [(14.75, 17.08, BASE_H, DOOR_H)])
+    b.add_wall_x(19.25, 23.75, 7.83, 8.33, [(20.92, 23.25, BASE_H, DOOR_H)])
 
     # Back Row bottom wall (y = 11.75 .. 12.25)
     b.add_wall_x(EXT_T, PLOT_W - EXT_T, 11.75, 12.25, [
-        (11.25, 13.75, BASE_H, DOOR_H),  # Bedroom 3 D2
-        (24.25, 26.75, BASE_H, DOOR_H),  # Bedroom 4 D1 (mirrored)
+        (11.08, 13.75, BASE_H, DOOR_H),  # Bedroom 3 D2 (32"x84")
+        (24.25, 26.92, BASE_H, DOOR_H),  # Bedroom 4 D1 (32"x84")
     ])
     # Wardrobe alcove nib walls in center hall (symmetrical, y = 12.25 .. 14.0)
     b.add_wall_y(14.25, 14.75, 12.25, 14.0)
@@ -252,7 +256,7 @@ def build_structure(b: STLBuilder):
 
     # 4. Left Wing: Kitchen 2 (6'-6" x 9'-0" at top) & Puja Room (4'-6" x 5'-0" at bottom)
     # Kitchen 2 (x = 0.75..7.25, y = 12.25..21.25)
-    b.add_wall_y(7.25, 7.75, 12.25, 21.75, [(18.75, 21.25, BASE_H, DOOR_H)])
+    b.add_wall_y(7.25, 7.75, 12.25, 21.75, [(18.58, 21.25, BASE_H, DOOR_H)])
     b.add_wall_x(EXT_T, 7.25, 21.25, 21.75)
 
     # Puja Room (x = 0.75..5.25, y = 30.58..35.58) — shares bottom wall with Bed 1
@@ -269,7 +273,7 @@ def build_structure(b: STLBuilder):
 
     # 5. Right Wing: Common Toilet (6'-0" x 6'-6"), Kitchen 1 (10'-0" x 9'-0")
     # Common Toilet (x = 31.25..37.25, y = 12.25..18.75)
-    b.add_wall_y(30.75, 31.25, 12.25, 19.25, [(12.6, 15.1, BASE_H, DOOR_H)])
+    b.add_wall_y(30.75, 31.25, 12.25, 19.25, [(12.6, 14.93, BASE_H, DOOR_H)])
     b.add_wall_x(26.75, PLOT_W - EXT_T, 18.75, 19.25)
 
     # Kitchen 1 (x = 27.25..37.25, y = 19.25..28.25)
@@ -280,12 +284,12 @@ def build_structure(b: STLBuilder):
     # Bedroom 1 (13'-0" x 11'-0")
     b.add_wall_x(EXT_T, 13.75, 35.58, 36.08)
     b.add_wall_x(14.25, 19.25, 35.58, 36.08)  # 5'-0" extended TV / foyer privacy wall
-    b.add_wall_y(13.75, 14.25, 35.58, HOUSE_D - EXT_T, [(36.3, 38.8, BASE_H, DOOR_H)])  # Bed 1 D1 from Entrance Foyer
+    b.add_wall_y(13.75, 14.25, 35.58, HOUSE_D - EXT_T, [(36.3, 38.97, BASE_H, DOOR_H)])  # Bed 1 D1 (32"x84")
 
-    # Bedroom 2 + Study Nook (D1 door is horizontal at y=35.58..36.08, x=24.25..26.75)
+    # Bedroom 2 + Study Nook (D1 door is horizontal at y=35.58..36.08, x=24.25..26.92)
     b.add_wall_y(23.75, 24.25, 35.58, HOUSE_D - EXT_T)  # Solid left wall of Bed 2
-    b.add_wall_y(26.75, 27.25, 28.75, 36.08)            # Study Nook left wall
-    b.add_wall_x(24.25, 26.75, 35.58, 36.08, [(24.25, 26.75, BASE_H, DOOR_H)])  # Horizontal D1 doorway
+    b.add_wall_y(26.92, 27.42, 28.75, 36.08)            # Study Nook left wall
+    b.add_wall_x(24.25, 26.92, 35.58, 36.08, [(24.25, 26.92, BASE_H, DOOR_H)])  # Horizontal D1 doorway
 
     # 7. Front Parking Boundary Walls, Driveway Gate (aligned to 15'-0" parking bay x=22.0..37.4) & Planters
     WALL_LOW_H = PATIO_H + 2.2
@@ -293,14 +297,17 @@ def build_structure(b: STLBuilder):
     b.add_box(PLOT_W - 0.6, HOUSE_D, PATIO_H, PLOT_W, PLOT_D, WALL_LOW_H) # Right wall
     b.add_box(0.0, PLOT_D - 0.6, PATIO_H, 22.0, PLOT_D, WALL_LOW_H)    # Front-left wall
     b.add_box(PLOT_W - 0.6, PLOT_D - 0.6, PATIO_H, PLOT_W, PLOT_D, WALL_LOW_H) # Front-right pier
+    # Open sliding driveway gate parked behind front-left wall
+    b.add_box(7.0, PLOT_D - 0.95, PATIO_H + 0.15, 22.0, PLOT_D - 0.65, WALL_LOW_H - 0.1)
     # Left planter curb
     b.add_box(0.6, HOUSE_D, PATIO_H, 2.2, PLOT_D - 0.6, PATIO_H + 0.8)
 
 
 def build_roof(b: STLBuilder):
     """
-    Removable architectural roof slab with eave overhang, underside alignment rim,
-    stairwell opening, and rooftop stair room (mumty) with terrace door.
+    Removable architectural roof slab with eave overhang, underside alignment lugs,
+    terrace parapet walls, chimney stack, and overhead water tank.
+    (No interior stairwell or mumty — stairs are external.)
     """
     eave = 0.6
     slab_t = 0.9
@@ -312,6 +319,18 @@ def build_roof(b: STLBuilder):
 
     # Solid roof slab (with eave overhang)
     b.add_box(-eave, -eave, lip_h, PLOT_W + eave, HOUSE_D + eave, z_top)
+
+    # Terrace parapet walls (2.2 ft high, 0.5 ft thick around perimeter)
+    parapet_h = 2.2
+    pt = 0.5
+    b.add_box(0.0, 0.0, z_top, PLOT_W, pt, z_top + parapet_h)
+    b.add_box(0.0, HOUSE_D - pt, z_top, PLOT_W, HOUSE_D, z_top + parapet_h)
+    b.add_box(0.0, pt, z_top, pt, HOUSE_D - pt, z_top + parapet_h)
+    b.add_box(PLOT_W - pt, pt, z_top, PLOT_W, HOUSE_D - pt, z_top + parapet_h)
+
+    # Overhead water tank over attached toilet block (x=15.0..23.0, y=1.5..5.5)
+    b.add_box(15.0, 1.5, z_top, 23.0, 5.5, z_top + 0.4)   # Tank plinth
+    b.add_box(15.5, 2.0, z_top + 0.4, 22.5, 5.0, z_top + 3.4)  # Tank body
 
     # Chimney stack rising above roof slab (x=0.75..2.45, y=24.25..27.75)
     b.add_box(0.75, 24.25, z_top, 2.45, 27.75, z_top + 3.5)
@@ -411,6 +430,10 @@ def build_floor2(b: STLBuilder):
     b.add_wall_x(0.0, 14.25, HOUSE_D - EXT_T, HOUSE_D, [(4.5, 10.0, f2_win_sill, f2_win_head)], z_bot=slab_t, z_top=f2_wall_h)
     b.add_window_frame_x(4.5, 10.0, HOUSE_D - EXT_T, HOUSE_D, f2_win_sill, f2_win_head)
     b.add_wall_x(14.25, 23.75, HOUSE_D - EXT_T, HOUSE_D, z_bot=slab_t, z_top=slab_t + 3.2)  # Balcony parapet
+    # Balcony top handrail above parapet
+    b.add_box(14.25, HOUSE_D - 0.55, slab_t + 3.8, 23.75, HOUSE_D - 0.2, slab_t + 4.0)
+    for rx in [14.5, 17.5, 20.5, 23.5]:
+        b.add_box(rx - 0.1, HOUSE_D - 0.48, slab_t + 3.2, rx + 0.1, HOUSE_D - 0.27, slab_t + 3.8)
     b.add_wall_x(23.75, PLOT_W, HOUSE_D - EXT_T, HOUSE_D, [(28.0, 33.5, f2_win_sill, f2_win_head)], z_bot=slab_t, z_top=f2_wall_h)
     b.add_window_frame_x(28.0, 33.5, HOUSE_D - EXT_T, HOUSE_D, f2_win_sill, f2_win_head)
 
@@ -418,20 +441,20 @@ def build_floor2(b: STLBuilder):
     b.add_wall_y(13.75, 14.25, EXT_T, 8.33, z_bot=slab_t, z_top=f2_wall_h)
     b.add_wall_y(18.75, 19.25, EXT_T, 11.75, z_bot=slab_t, z_top=f2_wall_h)
     b.add_wall_y(23.75, 24.25, EXT_T, 8.33, z_bot=slab_t, z_top=f2_wall_h)
-    b.add_wall_x(14.25, 18.75, 7.83, 8.33, [(14.75, 17.25, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)
-    b.add_wall_x(19.25, 23.75, 7.83, 8.33, [(20.75, 23.25, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)
+    b.add_wall_x(14.25, 18.75, 7.83, 8.33, [(14.75, 17.08, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)
+    b.add_wall_x(19.25, 23.75, 7.83, 8.33, [(20.92, 23.25, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)
     b.add_wall_x(EXT_T, PLOT_W - EXT_T, 11.75, 12.25, [
-        (11.25, 13.75, slab_t, f2_door_h),
-        (24.25, 26.75, slab_t, f2_door_h),
+        (11.08, 13.75, slab_t, f2_door_h),
+        (24.25, 26.92, slab_t, f2_door_h),
     ], z_bot=slab_t, z_top=f2_wall_h)
 
     # Front Row Interior Walls (Bed 7, Balcony, Study/Guest)
-    b.add_wall_x(EXT_T, 13.75, 35.58, 36.08, [(11.0, 13.6, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)
+    b.add_wall_x(EXT_T, 13.75, 35.58, 36.08, [(11.0, 13.67, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)
     b.add_wall_y(13.75, 14.25, 35.58, HOUSE_D - EXT_T, z_bot=slab_t, z_top=f2_wall_h)
     b.add_wall_x(14.25, 23.75, 40.58, 41.08, [(17.5, 20.5, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)  # Balcony door
     b.add_wall_y(23.75, 24.25, 35.58, HOUSE_D - EXT_T, z_bot=slab_t, z_top=f2_wall_h)
-    b.add_wall_y(26.75, 27.25, 28.75, 36.08, z_bot=slab_t, z_top=f2_wall_h)
-    b.add_wall_x(24.25, 26.75, 35.58, 36.08, [(24.25, 26.75, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)
+    b.add_wall_y(26.92, 27.42, 28.75, 36.08, z_bot=slab_t, z_top=f2_wall_h)
+    b.add_wall_x(24.25, 26.92, 35.58, 36.08, [(24.25, 26.92, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)
 
 
 def add_bed(b: STLBuilder, x0, y0, x1, y1, head_dir="left"):

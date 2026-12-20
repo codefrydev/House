@@ -284,6 +284,177 @@ body.ui-hidden .hint-bar {
   margin: 0 2px;
 }
 
+.measure-readout {
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: rgba(234, 179, 8, 0.14);
+  border: 1px solid rgba(234, 179, 8, 0.35);
+  color: #fde047;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.opening-label {
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #f8fafc;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 8.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.opening-label.door {
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #fcd34d;
+}
+.opening-label.win {
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #7dd3fc;
+}
+
+.schedule-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.schedule-card {
+  background: #2c2d32;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  width: min(760px, 100%);
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+.schedule-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.schedule-head h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.schedule-head p {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.schedule-body {
+  padding: 16px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sched-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.sched-table th, .sched-table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.sched-table th {
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.blueprint-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.blueprint-card {
+  background: #1e293b;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  width: min(1180px, 100%);
+  height: min(92vh, 920px);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+.blueprint-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  background: #2c2d32;
+  border-bottom: 1px solid var(--border);
+}
+.blueprint-toolbar h2 { font-size: 14px; font-weight: 600; }
+.blueprint-toolbar p { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.blueprint-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.blueprint-actions button.active {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #fff;
+}
+.blueprint-sheet {
+  flex: 1;
+  overflow: auto;
+  background: #f8fafc;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 16px;
+}
+.blueprint-sheet svg {
+  width: 100%;
+  max-width: 1080px;
+  height: auto;
+  background: #ffffff;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.14);
+}
+
+@media print {
+  body * { visibility: hidden !important; }
+  #blueprint-modal, #blueprint-modal * { visibility: visible !important; }
+  #blueprint-modal {
+    position: static !important;
+    background: #fff !important;
+    padding: 0 !important;
+  }
+  .blueprint-card {
+    width: 100% !important;
+    height: auto !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  .blueprint-toolbar { display: none !important; }
+  .blueprint-sheet { padding: 0 !important; overflow: visible !important; }
+  .blueprint-sheet svg { max-width: 100% !important; box-shadow: none !important; }
+}
+
 .elevation-slider-wrap {
   position: fixed;
   left: 16px;

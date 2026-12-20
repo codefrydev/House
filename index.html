@@ -22,7 +22,7 @@
 
   <div class="hud-header">
     <h1>Unified Residential Floor Plan — 3D Model</h1>
-    <p>38'-0" × 59'-10" • 4 Bedrooms • Puja Room • 2 Kitchens • Parking</p>
+    <p>38'-0" × 59'-10" • 4 Bedrooms • Puja Room • 2 Kitchens • Parking • External Stairs (Future 2F)</p>
   </div>
 
   <aside class="controls-panel">
@@ -32,8 +32,13 @@
         <button id="view-iso">Isometric</button>
         <button id="view-top">Top Plan</button>
         <button id="view-front">Front View</button>
+        <button id="view-back">Back View</button>
+        <button id="view-side">Left Side</button>
         <button id="view-living">Living Hall</button>
+        <button id="view-floor2">2nd Floor</button>
+        <button id="btn-measure" title="Click two points in 3D to measure (M)">Measure (M)</button>
       </div>
+      <div id="measure-readout" class="measure-readout" style="display:none;">Click 1st point on model…</div>
     </div>
 
     <div>
@@ -47,6 +52,14 @@
         <input type="checkbox" id="toggle-doors" checked />
       </label>
       <label class="toggle-row">
+        <span>Door &amp; Win Dims</span>
+        <input type="checkbox" id="toggle-openings-dims" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Door Swing Arcs</span>
+        <input type="checkbox" id="toggle-swings" checked />
+      </label>
+      <label class="toggle-row">
         <span>Second Floor</span>
         <input type="checkbox" id="toggle-floor2" />
       </label>
@@ -57,6 +70,10 @@
       <label class="toggle-row">
         <span>Room Labels</span>
         <input type="checkbox" id="toggle-labels" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Plot &amp; Wall Dims</span>
+        <input type="checkbox" id="toggle-dims" checked />
       </label>
     </div>
 
@@ -91,6 +108,9 @@
         <button id="export-stl-floor2">STL — Second Floor</button>
         <button id="export-stl-roof">STL — Removable Roof</button>
         <button id="export-obj">OBJ — Full Scene</button>
+        <button id="btn-schedule">Door &amp; Window Schedule</button>
+        <button id="btn-blueprint">2D Engineering Drawing</button>
+        <button id="export-boq-csv">CSV — BOQ &amp; Schedule</button>
       </div>
     </div>
 
@@ -102,7 +122,7 @@
   </aside>
 
   <div class="hint-bar">
-    Left-drag: Orbit • Right-drag: Pan • Scroll: Zoom • Press H: Hide/Show UI
+    Left-drag: Orbit • Right-drag: Pan • Scroll: Zoom • H: UI • M: Measure
   </div>
 
   <div class="elevation-slider-wrap" title="Slice 3D model vertically by elevation">
@@ -121,6 +141,42 @@
     <button data-xray="steel" style="display:none;"><span class="boq-dot" style="background:#eab308;"></span>18 Cols</button>
     <div class="floating-sep"></div>
     <button id="float-labels-btn" class="active">Labels</button>
+    <button id="float-dims-btn" class="active">Dims</button>
+    <button id="float-schedule-btn">Schedule</button>
+    <button id="float-blueprint-btn">2D Drawing</button>
+  </div>
+
+  <div id="schedule-modal" class="schedule-modal" style="display:none;">
+    <div class="schedule-card">
+      <div class="schedule-head">
+        <div>
+          <h2>Door, Window &amp; Architectural Schedule</h2>
+          <p>External stairs will be integrated outside later (attached-house ready — no interior stairwell).</p>
+        </div>
+        <button id="close-schedule-btn">Close</button>
+      </div>
+      <div id="schedule-body" class="schedule-body"></div>
+    </div>
+  </div>
+
+  <div id="blueprint-modal" class="blueprint-modal" style="display:none;">
+    <div class="blueprint-card">
+      <div class="blueprint-toolbar">
+        <div>
+          <h2>2D Engineering Drawing — Architectural Floor Plan (38'-0" × 59'-10")</h2>
+          <p>Scale: 1/8" = 1'-0" • 9" Ext / 6" Int Walls • 18 RCC Columns • External Stairs (Future 2F)</p>
+        </div>
+        <div class="blueprint-actions">
+          <button id="bp-floor-gf" class="primary">Ground Floor</button>
+          <button id="bp-floor-2f">Second Floor</button>
+          <button id="bp-cols-toggle" class="active">RCC Grid</button>
+          <button id="bp-download-svg">Download SVG</button>
+          <button id="bp-print">Print / PDF</button>
+          <button id="close-blueprint-btn">Close</button>
+        </div>
+      </div>
+      <div id="blueprint-sheet" class="blueprint-sheet"></div>
+    </div>
   </div>
 
   <script type="module" src="js/app.js"></script>

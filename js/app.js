@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLExporter } from 'three/addons/exporters/STLExporter.js';
 import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { renderBlueprintSVG } from './blueprint.js';
 
 // Dimensions in feet (X: width 0..38, Z: depth 0..59.8333, Y: height)
 const PLOT_W = 38.0;
@@ -162,19 +163,32 @@ const matClay = new THREE.MeshStandardMaterial({ color: 0xe2dfd7, roughness: 0.6
 // Groups
 const rootGroup = new THREE.Group();
 const structureGroup = new THREE.Group();
-const wallCutawayGroup = new THREE.Group(); // Walls that scale with cutaway slider
+const wallCutawayGroup = new THREE.Group(); // Walls & frames that scale with cutaway slider
+const winFramesGroup = new THREE.Group();   // Window frames that scale with cutaway slider
 const furnitureGroup = new THREE.Group();
 const doorsGroup = new THREE.Group();
+const swingsGroup = new THREE.Group();
 const floor2Group = new THREE.Group();
+const f2FurnitureGroup = new THREE.Group();
+const f2DoorsGroup = new THREE.Group();
 const roofGroup = new THREE.Group();
 const columnsGroup = new THREE.Group();
 const labelsGroup = new THREE.Group();
+const gfRoomLabelsGroup = new THREE.Group();
+const f2LabelsGroup = new THREE.Group();
+const dimsGroup = new THREE.Group();
+const openingsLabelsGroup = new THREE.Group();
+const measureGroup = new THREE.Group();
 
 structureGroup.add(wallCutawayGroup);
+structureGroup.add(winFramesGroup);
 rootGroup.add(structureGroup);
 rootGroup.add(furnitureGroup);
 rootGroup.add(doorsGroup);
+rootGroup.add(swingsGroup);
 floor2Group.visible = false;
+floor2Group.add(f2FurnitureGroup);
+floor2Group.add(f2DoorsGroup);
 roofGroup.visible = false;
 columnsGroup.visible = false;
 scene.add(rootGroup);
@@ -182,7 +196,13 @@ scene.add(floor2Group);
 scene.add(roofGroup);
 scene.add(columnsGroup);
 labelsGroup.visible = true;
+labelsGroup.add(gfRoomLabelsGroup);
+f2LabelsGroup.visible = false;
+labelsGroup.add(f2LabelsGroup);
 scene.add(labelsGroup);
+scene.add(dimsGroup);
+scene.add(openingsLabelsGroup);
+scene.add(measureGroup);
 
 const originalMaterials = new Map();
 
@@ -242,28 +262,41 @@ function addWallY(x0, x1, y0, y1, mat, openings = [], zBot = BASE_H, zTop = WALL
   if (cy < y1) addBox(wallCutawayGroup, x0, cy, zBot, x1, y1, zTop, mat);
 }
 
-function addWindowX(x0, x1, y0, y1, z0, z1) {
+function addWindowX(x0, x1, y0, y1, z0, z1, frameParent = winFramesGroup, glassParent = doorsGroup) {
   const ym = (y0 + y1) / 2;
   const ft = 0.35;
-  addBox(structureGroup, x0, ym - ft / 2, z0, x1, ym + ft / 2, z0 + 0.25, matFrame);
-  addBox(structureGroup, x0, ym - ft / 2, z1 - 0.25, x1, ym + ft / 2, z1, matFrame);
-  addBox(structureGroup, x0, ym - ft / 2, z0, x0 + 0.25, ym + ft / 2, z1, matFrame);
-  addBox(structureGroup, x1 - 0.25, ym - ft / 2, z0, x1, ym + ft / 2, z1, matFrame);
+  addBox(frameParent, x0, ym - ft / 2, z0, x1, ym + ft / 2, z0 + 0.25, matFrame);
+  addBox(frameParent, x0, ym - ft / 2, z1 - 0.25, x1, ym + ft / 2, z1, matFrame);
+  addBox(frameParent, x0, ym - ft / 2, z0, x0 + 0.25, ym + ft / 2, z1, matFrame);
+  addBox(frameParent, x1 - 0.25, ym - ft / 2, z0, x1, ym + ft / 2, z1, matFrame);
   const xm = (x0 + x1) / 2;
-  addBox(structureGroup, xm - 0.15, ym - ft / 2, z0, xm + 0.15, ym + ft / 2, z1, matFrame);
-  addBox(doorsGroup, x0 + 0.25, ym - 0.06, z0 + 0.25, x1 - 0.25, ym + 0.06, z1 - 0.25, matGlass);
+  addBox(frameParent, xm - 0.15, ym - ft / 2, z0, xm + 0.15, ym + ft / 2, z1, matFrame);
+  addBox(glassParent, x0 + 0.25, ym - 0.06, z0 + 0.25, x1 - 0.25, ym + 0.06, z1 - 0.25, matGlass);
 }
 
-function addWindowY(x0, x1, y0, y1, z0, z1) {
+function addWindowY(x0, x1, y0, y1, z0, z1, frameParent = winFramesGroup, glassParent = doorsGroup) {
   const xm = (x0 + x1) / 2;
   const ft = 0.35;
-  addBox(structureGroup, xm - ft / 2, y0, z0, xm + ft / 2, y1, z0 + 0.25, matFrame);
-  addBox(structureGroup, xm - ft / 2, y0, z1 - 0.25, xm + ft / 2, y1, z1, matFrame);
-  addBox(structureGroup, xm - ft / 2, y0, z0, xm + ft / 2, y0 + 0.25, z1, matFrame);
-  addBox(structureGroup, xm - ft / 2, y1 - 0.25, z0, xm + ft / 2, y1, z1, matFrame);
+  addBox(frameParent, xm - ft / 2, y0, z0, xm + ft / 2, y1, z0 + 0.25, matFrame);
+  addBox(frameParent, xm - ft / 2, y0, z1 - 0.25, xm + ft / 2, y1, z1, matFrame);
+  addBox(frameParent, xm - ft / 2, y0, z0, xm + ft / 2, y0 + 0.25, z1, matFrame);
+  addBox(frameParent, xm - ft / 2, y1 - 0.25, z0, xm + ft / 2, y1, z1, matFrame);
   const ym = (y0 + y1) / 2;
-  addBox(structureGroup, xm - ft / 2, ym - 0.15, z0, xm + ft / 2, ym + 0.15, z1, matFrame);
-  addBox(doorsGroup, xm - 0.06, y0 + 0.25, z0 + 0.25, xm + 0.06, y1 - 0.25, z1 - 0.25, matGlass);
+  addBox(frameParent, xm - ft / 2, ym - 0.15, z0, xm + ft / 2, ym + 0.15, z1, matFrame);
+  addBox(glassParent, xm - 0.06, y0 + 0.25, z0 + 0.25, xm + 0.06, y1 - 0.25, z1 - 0.25, matGlass);
+}
+
+const swingLineMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.75 });
+function addSwingArc(cx, cy, radius, startAngle, endAngle, zY = BASE_H + 0.08, parent = swingsGroup) {
+  const pts = [new THREE.Vector3(cx, zY, cy)];
+  const steps = 18;
+  for (let i = 0; i <= steps; i++) {
+    const a = startAngle + (endAngle - startAngle) * (i / steps);
+    pts.push(new THREE.Vector3(cx + Math.cos(a) * radius, zY, cy + Math.sin(a) * radius));
+  }
+  pts.push(new THREE.Vector3(cx, zY, cy));
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  parent.add(new THREE.Line(geo, swingLineMat));
 }
 
 // 1. Base Slabs & Room Floor Overlays
@@ -331,31 +364,52 @@ addWallX(0, PLOT_W, HOUSE_D - EXT_T, HOUSE_D, matExtWall, frontOps);
 addWindowX(4.5, 10.0, HOUSE_D - EXT_T, HOUSE_D, WIN_SILL, WIN_HEAD);
 addWindowX(28.0, 33.5, HOUSE_D - EXT_T, HOUSE_D, WIN_SILL, WIN_HEAD);
 
-// Double Front Entrance Doors (partially open!)
+// Double Front Entrance Doors (partially open!) + Jambs & Swing Arcs
 addBox(doorsGroup, 16.5, HOUSE_D - 2.3, BASE_H, 16.75, HOUSE_D - 0.1, DOOR_H, matWoodDark);
 addBox(doorsGroup, 21.25, HOUSE_D - 2.3, BASE_H, 21.5, HOUSE_D - 0.1, DOOR_H, matWoodDark);
+addBox(winFramesGroup, 16.35, HOUSE_D - EXT_T, BASE_H, 16.55, HOUSE_D, DOOR_H, matWoodDark);
+addBox(winFramesGroup, 21.45, HOUSE_D - EXT_T, BASE_H, 21.65, HOUSE_D, DOOR_H, matWoodDark);
+addBox(winFramesGroup, 16.35, HOUSE_D - EXT_T, DOOR_H - 0.2, 21.65, HOUSE_D, DOOR_H, matWoodDark);
+addSwingArc(16.5, HOUSE_D - 0.1, 2.2, -Math.PI / 2, 0);
+addSwingArc(21.5, HOUSE_D - 0.1, 2.2, Math.PI, Math.PI * 1.5);
 
-// Interior Door Leaves (open into rooms so every doorway is clearly visible)
-addBox(doorsGroup, 8.75, 11.55, BASE_H, 11.25, 11.75, DOOR_H, matWoodDark);  // Bed 3 D2 (flush against wall)
-addBox(doorsGroup, 26.75, 11.55, BASE_H, 29.25, 11.75, DOOR_H, matWoodDark); // Bed 4 D1 (flush against wall)
-addBox(doorsGroup, 14.75, 5.5, BASE_H, 14.95, 7.83, DOOR_H, matWoodDark);    // Att Toilet 1 D3
-addBox(doorsGroup, 23.05, 5.5, BASE_H, 23.25, 7.83, DOOR_H, matWoodDark);    // Att Toilet 2 D3
-addBox(doorsGroup, 31.25, 12.6, BASE_H, 33.6, 12.8, DOOR_H, matWoodDark);    // Common Toilet D3
-addBox(doorsGroup, 4.75, 21.05, BASE_H, 7.25, 21.25, DOOR_H, matWoodDark);      // Kitchen 2 D2 (flush against bottom wall)
-addBox(doorsGroup, 11.25, 36.08, BASE_H, 13.75, 36.28, DOOR_H, matWoodDark); // Bed 1 D1 (from Entrance Foyer, flush against top wall)
-addBox(doorsGroup, 24.25, 36.08, BASE_H, 24.45, 38.58, DOOR_H, matWoodDark);   // Bed 2 D1 (horizontal door, hinged at left)
+// Interior Door Leaves (open into rooms so every doorway is clearly visible) + Swing Arcs
+addBox(doorsGroup, 8.41, 11.55, BASE_H, 11.08, 11.75, DOOR_H, matWoodDark);  // Bed 3 D2 (32"x84")
+addSwingArc(11.08, 11.75, 2.67, Math.PI, Math.PI * 1.5);
+addBox(doorsGroup, 26.92, 11.55, BASE_H, 29.59, 11.75, DOOR_H, matWoodDark); // Bed 4 D1 (32"x84")
+addSwingArc(26.92, 11.75, 2.67, -Math.PI / 2, 0);
+addBox(doorsGroup, 14.75, 5.5, BASE_H, 14.95, 7.83, DOOR_H, matWoodDark);    // Att Toilet 1 D3 (28"x84")
+addSwingArc(14.75, 7.83, 2.33, -Math.PI / 2, 0);
+addBox(doorsGroup, 23.05, 5.5, BASE_H, 23.25, 7.83, DOOR_H, matWoodDark);    // Att Toilet 2 D3 (28"x84")
+addSwingArc(23.25, 7.83, 2.33, Math.PI, Math.PI * 1.5);
+addBox(doorsGroup, 31.25, 12.6, BASE_H, 33.58, 12.8, DOOR_H, matWoodDark);   // Common Toilet D3 (28"x84")
+addSwingArc(31.25, 12.6, 2.33, 0, Math.PI / 2);
+addBox(doorsGroup, 4.58, 21.05, BASE_H, 7.25, 21.25, DOOR_H, matWoodDark);   // Kitchen 2 D2 (32"x84")
+addSwingArc(7.25, 21.25, 2.67, Math.PI, Math.PI * 1.5);
+addBox(doorsGroup, 11.08, 36.08, BASE_H, 13.75, 36.28, DOOR_H, matWoodDark); // Bed 1 D1 (32"x84")
+addSwingArc(13.75, 36.3, 2.67, Math.PI / 2, Math.PI);
+addBox(doorsGroup, 24.25, 36.08, BASE_H, 24.45, 38.75, DOOR_H, matWoodDark); // Bed 2 D1 (32"x84")
+addSwingArc(24.25, 36.08, 2.67, 0, Math.PI / 2);
+
+// Puja Room & Kitchen 1 Arch Jambs/Lintels
+addBox(winFramesGroup, 5.2, 30.9, BASE_H, 5.8, 31.1, DOOR_H + 0.5, matWoodMed);
+addBox(winFramesGroup, 5.2, 34.7, BASE_H, 5.8, 34.9, DOOR_H + 0.5, matWoodMed);
+addBox(winFramesGroup, 5.2, 30.9, DOOR_H + 0.3, 5.8, 34.9, DOOR_H + 0.5, matWoodMed);
+addBox(winFramesGroup, 26.7, 22.4, BASE_H, 27.3, 22.6, DOOR_H + 0.5, matWoodMed);
+addBox(winFramesGroup, 26.7, 27.4, BASE_H, 27.3, 27.6, DOOR_H + 0.5, matWoodMed);
+addBox(winFramesGroup, 26.7, 22.4, DOOR_H + 0.3, 27.3, 27.6, DOOR_H + 0.5, matWoodMed);
 
 // 3. Interior Walls
 addWallY(13.75, 14.25, EXT_T, 8.33, matIntWall);  // Open vestibule y=8.33..11.75
 addWallY(18.75, 19.25, EXT_T, 11.75, matIntWall);
 addWallY(23.75, 24.25, EXT_T, 8.33, matIntWall);  // Open vestibule y=8.33..11.75
 
-addWallX(14.25, 18.75, 7.83, 8.33, matIntWall, [[14.75, 17.25, BASE_H, DOOR_H]]);
-addWallX(19.25, 23.75, 7.83, 8.33, matIntWall, [[20.75, 23.25, BASE_H, DOOR_H]]);
+addWallX(14.25, 18.75, 7.83, 8.33, matIntWall, [[14.75, 17.08, BASE_H, DOOR_H]]);
+addWallX(19.25, 23.75, 7.83, 8.33, matIntWall, [[20.92, 23.25, BASE_H, DOOR_H]]);
 
 addWallX(EXT_T, PLOT_W - EXT_T, 11.75, 12.25, matIntWall, [
-  [11.25, 13.75, BASE_H, DOOR_H],  // Bed 3 D2
-  [24.25, 26.75, BASE_H, DOOR_H],  // Bed 4 D1 (mirrored)
+  [11.08, 13.75, BASE_H, DOOR_H],  // Bed 3 D2 (32"x84")
+  [24.25, 26.92, BASE_H, DOOR_H],  // Bed 4 D1 (32"x84")
 ]);
 addWallY(14.25, 14.75, 12.25, 14.0, matIntWall);
 addWallY(23.25, 23.75, 12.25, 14.0, matIntWall);
@@ -363,14 +417,14 @@ addWallY(23.25, 23.75, 12.25, 14.0, matIntWall);
 // Left Wing: Kitchen 2 (6'-6" x 9'-0" at top) & Puja Room (4'-6" x 5'-0" at bottom)
 addWallyPuja();
 function addWallyPuja() {
-  addWallY(7.25, 7.75, 12.25, 21.75, matIntWall, [[18.75, 21.25, BASE_H, DOOR_H]]);
+  addWallY(7.25, 7.75, 12.25, 21.75, matIntWall, [[18.58, 21.25, BASE_H, DOOR_H]]);
   addWallX(EXT_T, 7.25, 21.25, 21.75, matIntWall);
   addWallX(EXT_T, 5.25, 30.08, 30.58, matIntWall);
   addWallY(5.25, 5.75, 30.08, 35.58, matIntWall, [[31.0, 34.8, BASE_H, DOOR_H + 0.5]]);
 }
 
 // Right Wing (Common Toilet 6'-0" x 6'-6", Kitchen 1 10'-0" x 9'-0")
-addWallY(30.75, 31.25, 12.25, 19.25, matIntWall, [[12.6, 15.1, BASE_H, DOOR_H]]);
+addWallY(30.75, 31.25, 12.25, 19.25, matIntWall, [[12.6, 14.93, BASE_H, DOOR_H]]);
 addWallX(26.75, PLOT_W - EXT_T, 18.75, 19.25, matIntWall);
 addWallY(26.75, 27.25, 19.25, 28.75, matIntWall, [[22.5, 27.5, BASE_H, DOOR_H + 0.5]]);
 addWallX(27.25, PLOT_W - EXT_T, 28.25, 28.75, matIntWall);
@@ -378,12 +432,12 @@ addWallX(27.25, PLOT_W - EXT_T, 28.25, 28.75, matIntWall);
 // Front Row
 addWallX(EXT_T, 13.75, 35.58, 36.08, matIntWall);
 addWallX(14.25, 19.25, 35.58, 36.08, matIntWall); // 5'-0" extended TV / foyer privacy wall
-addWallY(13.75, 14.25, 35.58, HOUSE_D - EXT_T, matIntWall, [[36.3, 38.8, BASE_H, DOOR_H]]); // Bed 1 D1 from Entrance Foyer
+addWallY(13.75, 14.25, 35.58, HOUSE_D - EXT_T, matIntWall, [[36.3, 38.97, BASE_H, DOOR_H]]); // Bed 1 D1 (32"x84")
 
-// Bedroom 2 + Study Nook (D1 door is horizontal at y=35.58..36.08, x=24.25..26.75)
+// Bedroom 2 + Study Nook (D1 door is horizontal at y=35.58..36.08, x=24.25..26.92)
 addWallY(23.75, 24.25, 35.58, HOUSE_D - EXT_T, matIntWall);
-addWallY(26.75, 27.25, 28.75, 36.08, matIntWall);
-addWallX(24.25, 26.75, 35.58, 36.08, matIntWall, [[24.25, 26.75, BASE_H, DOOR_H]]);
+addWallY(26.92, 27.42, 28.75, 36.08, matIntWall);
+addWallX(24.25, 26.92, 35.58, 36.08, matIntWall, [[24.25, 26.92, BASE_H, DOOR_H]]);
 
 // Front Boundary Walls, Driveway Gate (aligned to 15'-0" parking bay x=22.0..37.4) & Planters
 const WALL_LOW_H = PATIO_H + 2.2;
@@ -391,6 +445,9 @@ addBox(structureGroup, 0, HOUSE_D, PATIO_H, 0.6, PLOT_D, WALL_LOW_H, matIntWall)
 addBox(structureGroup, PLOT_W - 0.6, HOUSE_D, PATIO_H, PLOT_W, PLOT_D, WALL_LOW_H, matIntWall);
 addBox(structureGroup, 0, PLOT_D - 0.6, PATIO_H, 22.0, PLOT_D, WALL_LOW_H, matIntWall);
 addBox(structureGroup, PLOT_W - 0.6, PLOT_D - 0.6, PATIO_H, PLOT_W, PLOT_D, WALL_LOW_H, matIntWall);
+// Open sliding driveway gate parked behind front-left wall
+const matCounter = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 });
+addBox(structureGroup, 7.0, PLOT_D - 0.95, PATIO_H + 0.15, 22.0, PLOT_D - 0.65, WALL_LOW_H - 0.1, matCounter);
 addBox(structureGroup, 0.6, HOUSE_D, PATIO_H, 2.2, PLOT_D - 0.6, PATIO_H + 0.8, matSlab);
 
 // 4. Furniture & Car
@@ -399,7 +456,6 @@ const matBedGold = new THREE.MeshStandardMaterial({ color: 0xd4a359, roughness: 
 const matBedRed = new THREE.MeshStandardMaterial({ color: 0xc2635b, roughness: 0.85 });
 const matWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 });
 const matSofa = new THREE.MeshStandardMaterial({ color: 0xe6dcc8, roughness: 0.9 });
-const matCounter = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 });
 const matGold = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.4, metalness: 0.3 });
 
 function addBed(x0, y0, x1, y1, headSide, blanketMat) {
@@ -466,6 +522,28 @@ addBox(furnitureGroup, 19.8, 21.0, BASE_H, 23.2, 27.4, BASE_H + 2.5, matWoodMed)
 [49.5, 52.5, 55.5, 58.2].forEach((py) => {
   addBox(furnitureGroup, 0.8, py, PATIO_H + 0.8, 2.0, py + 1.3, PATIO_H + 2.0, matPlant);
 });
+
+// Interior Fixtures: Kitchen Sinks, Stoves & Fridges
+const matSteel = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.7 });
+const matStove = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
+// Kitchen 2 (top-left): sink, stove, fridge
+addBox(furnitureGroup, 1.0, 15.2, BASE_H + 2.8, 2.3, 17.2, BASE_H + 2.9, matSteel);
+addBox(furnitureGroup, 3.2, 12.6, BASE_H + 2.8, 5.2, 14.0, BASE_H + 2.95, matStove);
+addBox(furnitureGroup, 0.9, 12.4, BASE_H, 2.6, 14.3, BASE_H + 5.8, matSteel);
+// Kitchen 1 (right): sink, stove, fridge
+addBox(furnitureGroup, 35.2, 22.5, BASE_H + 2.8, 36.8, 24.8, BASE_H + 2.9, matSteel);
+addBox(furnitureGroup, 30.2, 26.0, BASE_H + 2.8, 32.5, 27.6, BASE_H + 2.95, matStove);
+addBox(furnitureGroup, 27.5, 19.5, BASE_H, 29.5, 21.5, BASE_H + 5.8, matSteel);
+// Living room rug under coffee table (cleanly above floor finish at BASE_H + 0.06)
+const matRug = new THREE.MeshStandardMaterial({ color: 0x7c6f64, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+addBox(furnitureGroup, 9.8, 21.2, BASE_H + 0.08, 15.6, 27.0, BASE_H + 0.14, matRug);
+// Bathroom shower trays & mirrors
+addBox(furnitureGroup, 14.4, 1.0, BASE_H + 0.08, 17.0, 3.6, BASE_H + 0.18, matWhite);
+addBox(furnitureGroup, 21.0, 1.0, BASE_H + 0.08, 23.6, 3.6, BASE_H + 0.18, matWhite);
+addBox(furnitureGroup, 34.5, 12.4, BASE_H + 0.08, 37.1, 15.2, BASE_H + 0.18, matWhite);
+addBox(furnitureGroup, 18.62, 6.1, BASE_H + 3.4, 18.73, 7.6, BASE_H + 5.6, matGlass);
+addBox(furnitureGroup, 19.27, 6.1, BASE_H + 3.4, 19.38, 7.6, BASE_H + 5.6, matGlass);
+addBox(furnitureGroup, 31.6, 18.58, BASE_H + 3.4, 33.4, 18.72, BASE_H + 5.6, matGlass);
 
 // Fireplace, Raised Hearth & Vertical Chimney Breast (between Kitchen 2 & Puja Room, y=23.5..28.5)
 const matHearth = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
@@ -540,40 +618,95 @@ function addF2WallY(x0, x1, y0, y1, mat, ops = [], zBot = f2Floor, zTop = f2Top)
   if (cy < y1) addBox(floor2Group, x0, cy, zBot, x1, y1, zTop, mat);
 }
 
-// Exterior walls
-addF2WallX(0, PLOT_W, 0, EXT_T, matExtWall, [
+// Exterior walls + window frames & glass
+const f2BackOps = [
   [4.5, 9.5, f2WinSill, f2WinHead], [15.5, 17.5, f2VentSill, f2VentHead],
   [20.5, 22.5, f2VentSill, f2VentHead], [28.5, 33.5, f2WinSill, f2WinHead],
-]);
-addF2WallY(0, EXT_T, EXT_T, HOUSE_D - EXT_T, matExtWall, [
+];
+addF2WallX(0, PLOT_W, 0, EXT_T, matExtWall, f2BackOps);
+f2BackOps.forEach(([a, b, z0, z1]) => addWindowX(a, b, 0, EXT_T, z0, z1, floor2Group, f2DoorsGroup));
+
+const f2LeftOps = [
   [3.75, 8.75, f2WinSill, f2WinHead], [17.5, 22.5, f2WinSill, f2WinHead], [39.0, 44.0, f2WinSill, f2WinHead],
-]);
+];
+addF2WallY(0, EXT_T, EXT_T, HOUSE_D - EXT_T, matExtWall, f2LeftOps);
+f2LeftOps.forEach(([a, b, z0, z1]) => addWindowY(0, EXT_T, a, b, z0, z1, floor2Group, f2DoorsGroup));
+
 // Chimney chase continuing straight up through Floor 2
 addBox(floor2Group, 0.75, 24.25, f2Floor, 2.45, 27.75, f2Top, matIntWall);
-addF2WallY(PLOT_W - EXT_T, PLOT_W, EXT_T, HOUSE_D - EXT_T, matExtWall, [
+
+const f2RightOps = [
   [3.75, 8.75, f2WinSill, f2WinHead], [18.0, 24.0, f2WinSill, f2WinHead], [39.0, 44.0, f2WinSill, f2WinHead],
-]);
+];
+addF2WallY(PLOT_W - EXT_T, PLOT_W, EXT_T, HOUSE_D - EXT_T, matExtWall, f2RightOps);
+f2RightOps.forEach(([a, b, z0, z1]) => addWindowY(PLOT_W - EXT_T, PLOT_W, a, b, z0, z1, floor2Group, f2DoorsGroup));
+
 addF2WallX(0, 14.25, HOUSE_D - EXT_T, HOUSE_D, matExtWall, [[4.5, 10.0, f2WinSill, f2WinHead]]);
+addWindowX(4.5, 10.0, HOUSE_D - EXT_T, HOUSE_D, f2WinSill, f2WinHead, floor2Group, f2DoorsGroup);
 addBox(floor2Group, 14.25, HOUSE_D - EXT_T, f2Floor, 23.75, HOUSE_D, f2Floor + 3.2, matExtWall); // Balcony parapet
+// Balcony top handrail above parapet
+addBox(floor2Group, 14.25, HOUSE_D - 0.55, f2Floor + 3.8, 23.75, HOUSE_D - 0.2, f2Floor + 4.0, matSteel);
+[14.5, 17.5, 20.5, 23.5].forEach((rx) => {
+  addBox(floor2Group, rx - 0.1, HOUSE_D - 0.48, f2Floor + 3.2, rx + 0.1, HOUSE_D - 0.27, f2Floor + 3.8, matSteel);
+});
 addF2WallX(23.75, PLOT_W, HOUSE_D - EXT_T, HOUSE_D, matExtWall, [[28.0, 33.5, f2WinSill, f2WinHead]]);
+addWindowX(28.0, 33.5, HOUSE_D - EXT_T, HOUSE_D, f2WinSill, f2WinHead, floor2Group, f2DoorsGroup);
 
 // Interior walls
 addF2WallY(13.75, 14.25, EXT_T, 8.33, matIntWall);
 addF2WallY(18.75, 19.25, EXT_T, 11.75, matIntWall);
 addF2WallY(23.75, 24.25, EXT_T, 8.33, matIntWall);
-addF2WallX(14.25, 18.75, 7.83, 8.33, matIntWall, [[14.75, 17.25, f2Floor, f2Door]]);
-addF2WallX(19.25, 23.75, 7.83, 8.33, matIntWall, [[20.75, 23.25, f2Floor, f2Door]]);
+addF2WallX(14.25, 18.75, 7.83, 8.33, matIntWall, [[14.75, 17.08, f2Floor, f2Door]]);
+addF2WallX(19.25, 23.75, 7.83, 8.33, matIntWall, [[20.92, 23.25, f2Floor, f2Door]]);
 addF2WallX(EXT_T, PLOT_W - EXT_T, 11.75, 12.25, matIntWall, [
-  [11.25, 13.75, f2Floor, f2Door], [24.25, 26.75, f2Floor, f2Door],
+  [11.08, 13.75, f2Floor, f2Door], [24.25, 26.92, f2Floor, f2Door],
 ]);
-addF2WallX(EXT_T, 13.75, 35.58, 36.08, matIntWall, [[11.0, 13.6, f2Floor, f2Door]]);
+addF2WallX(EXT_T, 13.75, 35.58, 36.08, matIntWall, [[11.0, 13.67, f2Floor, f2Door]]);
 addF2WallY(13.75, 14.25, 35.58, HOUSE_D - EXT_T, matIntWall);
 addF2WallX(14.25, 23.75, 40.58, 41.08, matIntWall, [[17.5, 20.5, f2Floor, f2Door]]);
 addF2WallY(23.75, 24.25, 35.58, HOUSE_D - EXT_T, matIntWall);
-addF2WallY(26.75, 27.25, 28.75, 36.08, matIntWall);
-addF2WallX(24.25, 26.75, 35.58, 36.08, matIntWall, [[24.25, 26.75, f2Floor, f2Door]]);
+addF2WallY(26.92, 27.42, 28.75, 36.08, matIntWall);
+addF2WallX(24.25, 26.92, 35.58, 36.08, matIntWall, [[24.25, 26.92, f2Floor, f2Door]]);
 
-// 4c. Removable Roof (sits cleanly on top of walls at WALL_H)
+// Floor 2 Door Leaves
+addBox(f2DoorsGroup, 8.41, 11.55, f2Floor, 11.08, 11.75, f2Door, matWoodDark);   // Bed 5 (32"x84")
+addBox(f2DoorsGroup, 26.92, 11.55, f2Floor, 29.59, 11.75, f2Door, matWoodDark);  // Bed 6 (32"x84")
+addBox(f2DoorsGroup, 14.75, 5.5, f2Floor, 14.95, 7.83, f2Door, matWoodDark);     // F2 Att Toilet 1
+addBox(f2DoorsGroup, 23.05, 5.5, f2Floor, 23.25, 7.83, f2Door, matWoodDark);     // F2 Att Toilet 2
+addBox(f2DoorsGroup, 11.0, 36.08, f2Floor, 11.2, 38.75, f2Door, matWoodDark);    // Bed 7 (32"x84")
+addBox(f2DoorsGroup, 17.5, 37.6, f2Floor, 17.7, 40.58, f2Door, matWoodDark);     // Balcony Door
+addBox(f2DoorsGroup, 24.25, 36.08, f2Floor, 24.45, 38.75, f2Door, matWoodDark);  // Guest / Study (32"x84")
+
+// Floor 2 Furniture (Bed 5, Bed 6, Bed 7, Guest Bed, Lounge)
+function addF2Bed(x0, y0, x1, y1, headSide, blanketMat) {
+  addBox(f2FurnitureGroup, x0, y0, f2Floor, x1, y1, f2Floor + 1.5, matWhite);
+  if (headSide === 'left') {
+    addBox(f2FurnitureGroup, x0, y0, f2Floor + 1.5, x0 + 0.4, y1, f2Floor + 3.2, matWoodDark);
+    addBox(f2FurnitureGroup, x0 + 2.2, y0 + 0.1, f2Floor + 1.5, x1 - 0.1, y1 - 0.1, f2Floor + 1.75, blanketMat);
+  } else {
+    addBox(f2FurnitureGroup, x1 - 0.4, y0, f2Floor + 1.5, x1, y1, f2Floor + 3.2, matWoodDark);
+    addBox(f2FurnitureGroup, x0 + 0.1, y0 + 0.1, f2Floor + 1.5, x1 - 2.2, y1 - 0.1, f2Floor + 1.75, blanketMat);
+  }
+}
+addF2Bed(1.0, 3.0, 7.2, 8.5, 'left', matBedGold);
+addBox(f2FurnitureGroup, 11.5, 1.0, f2Floor, 13.5, 6.0, f2Floor + 6.5, matWoodDark);
+addF2Bed(30.8, 3.0, 37.0, 8.5, 'right', matBedTeal);
+addBox(f2FurnitureGroup, 24.5, 1.0, f2Floor, 26.5, 6.0, f2Floor + 6.5, matWoodDark);
+addF2Bed(1.0, 39.0, 7.2, 44.5, 'left', matBedRed);
+addBox(f2FurnitureGroup, 1.0, 36.2, f2Floor, 9.5, 38.2, f2Floor + 6.5, matWoodDark);
+addF2Bed(30.8, 39.0, 37.0, 44.5, 'right', matBedGold);
+addBox(f2FurnitureGroup, 24.5, 41.0, f2Floor, 26.5, 46.8, f2Floor + 6.5, matWoodDark);
+addBox(f2FurnitureGroup, 27.0, 29.0, f2Floor, 35.0, 31.1, f2Floor + 2.5, matWoodMed);
+// F2 Lounge sofa + coffee table
+addBox(f2FurnitureGroup, 11.0, 20.0, f2Floor, 17.5, 22.4, f2Floor + 2.3, matSofa);
+addBox(f2FurnitureGroup, 12.2, 23.6, f2Floor, 16.2, 26.2, f2Floor + 1.3, matWoodDark);
+// F2 Toilets
+addBox(f2FurnitureGroup, 16.8, 4.2, f2Floor, 18.6, 5.8, f2Floor + 1.5, matWhite);
+addBox(f2FurnitureGroup, 16.8, 6.2, f2Floor, 18.6, 7.5, f2Floor + 2.7, matWhite);
+addBox(f2FurnitureGroup, 19.4, 4.2, f2Floor, 21.2, 5.8, f2Floor + 1.5, matWhite);
+addBox(f2FurnitureGroup, 19.4, 6.2, f2Floor, 21.2, 7.5, f2Floor + 2.7, matWhite);
+
+// 4c. Removable Roof (sits cleanly on top of walls at WALL_H; no interior stairwell/mumty — external stairs later)
 const matRoof = new THREE.MeshStandardMaterial({ color: 0x3f4756, roughness: 0.72 });
 const eave = 0.6;
 const slabT = 0.9;
@@ -584,6 +717,14 @@ const roofTop = WALL_H + slabT;
 
 // Solid roof slab (with eave overhang)
 addBox(roofGroup, -eave, -eave, WALL_H, PLOT_W + eave, HOUSE_D + eave, roofTop, matRoof);
+
+// Terrace parapet walls (2.2 ft high, 0.5 ft thick) + Overhead Water Tank
+addBox(roofGroup, 0, 0, roofTop, PLOT_W, 0.5, roofTop + 2.2, matExtWall);
+addBox(roofGroup, 0, HOUSE_D - 0.5, roofTop, PLOT_W, HOUSE_D, roofTop + 2.2, matExtWall);
+addBox(roofGroup, 0, 0.5, roofTop, 0.5, HOUSE_D - 0.5, roofTop + 2.2, matExtWall);
+addBox(roofGroup, PLOT_W - 0.5, 0.5, roofTop, PLOT_W, HOUSE_D - 0.5, roofTop + 2.2, matExtWall);
+addBox(roofGroup, 15.0, 1.5, roofTop, 23.0, 5.5, roofTop + 0.4, matSlab);
+addBox(roofGroup, 15.5, 2.0, roofTop + 0.4, 22.5, 5.0, roofTop + 3.4, matSteel);
 
 // Chimney stack & cap rising above roof slab
 addBox(roofGroup, 0.75, 24.25, roofTop, 2.45, 27.75, roofTop + 3.5, matIntWall);
@@ -600,25 +741,25 @@ addBox(roofGroup, ix1 - lipT, iy0 + lipT, WALL_H - lipH, ix1, iy0 + lugLen, WALL
 addBox(roofGroup, ix0, iy1 - lipT, WALL_H - lipH, ix0 + lugLen, iy1, WALL_H, matRoof);
 addBox(roofGroup, ix0, iy1 - lugLen, WALL_H - lipH, ix0 + lipT, iy1 - lipT, WALL_H, matRoof);
 addBox(roofGroup, ix1 - lugLen, iy1 - lipT, WALL_H - lipH, ix1, iy1, WALL_H, matRoof);
-addBox(roofGroup, ix1 - lipT, WALL_H - lipH, WALL_H, ix1, iy1 - lipT, WALL_H, matRoof);
+addBox(roofGroup, ix1 - lipT, iy1 - lugLen, WALL_H - lipH, ix1, iy1 - lipT, WALL_H, matRoof);
 
-// 5. Room Labels
+// 5. Room Labels (Ground Floor & Second Floor)
 const roomSpecs = [
   ['BEDROOM 3', '13\'-0" × 11\'-0"', 7.2, 6.2],
-  ['ATT. TOILET', '4\'-6" × 7\'-1"', 16.5, 4.5],
-  ['ATT. TOILET', '4\'-6" × 7\'-1"', 21.5, 4.5],
+  ['ATT. TOILET 1', '4\'-6" × 7\'-1"', 16.5, 4.5],
+  ['ATT. TOILET 2', '4\'-6" × 7\'-1"', 21.5, 4.5],
   ['BEDROOM 4', '13\'-0" × 11\'-0"', 30.8, 6.2],
   ['KITCHEN 2', '6\'-6" × 9\'-0"', 4.0, 16.8],
   ['FIREPLACE', '5\'-0" × 2\'-0"', 2.2, 26.0],
   ['COMMON TOILET', '6\'-0" × 6\'-6"', 34.2, 15.5],
   ['PUJA ROOM', '4\'-6" × 5\'-0"', 3.0, 33.0],
   ['KITCHEN 1', '10\'-0" × 9\'-0"', 32.2, 23.8],
-  ['LIVING / DINING HALL', '18\'-0" × 17\'-10"', 16.8, 24.2],
+  ['LIVING / DINING HALL', '19\'-0" × 23\'-4"', 16.8, 24.2],
   ['BEDROOM 1', '13\'-0" × 11\'-0"', 7.2, 41.5],
-  ['ENTRANCE FOYER', '9\'-6" × 6\'-0"', 19.0, 44.0],
+  ['ENTRANCE FOYER', '9\'-6" × 11\'-6"', 19.0, 42.0],
   ['STUDY NOOK', '10\'-0" × 7\'-4"', 32.2, 32.4],
   ['BEDROOM 2', '13\'-0" × 11\'-0"', 30.8, 41.5],
-  ['PARKING', '15\'-0" × 12\'-0"', 29.0, 54.0],
+  ['PARKING BAY', '15\'-0" × 12\'-0"', 29.5, 54.0],
 ];
 
 roomSpecs.forEach(([title, dims, rx, ry]) => {
@@ -627,42 +768,124 @@ roomSpecs.forEach(([title, dims, rx, ry]) => {
   div.innerHTML = `${title}<span>${dims}</span>`;
   const obj = new CSS2DObject(div);
   obj.position.set(rx, WALL_H + 0.8, ry);
-  labelsGroup.add(obj);
+  gfRoomLabelsGroup.add(obj);
 });
 
-// Overall Map Dimension Lines (38'-0" x 59'-10", House 47'-10", Parking 12'-0")
+const f2RoomSpecs = [
+  ['BEDROOM 5 (2F)', '13\'-0" × 11\'-0"', 7.2, 6.2],
+  ['ATT. TOILET (2F)', '4\'-6" × 7\'-1"', 16.5, 4.5],
+  ['ATT. TOILET (2F)', '4\'-6" × 7\'-1"', 21.5, 4.5],
+  ['BEDROOM 6 (2F)', '13\'-0" × 11\'-0"', 30.8, 6.2],
+  ['UPPER LOUNGE (2F)', '36\'-6" × 23\'-4"', 19.0, 24.0],
+  ['BEDROOM 7 (2F)', '13\'-0" × 11\'-0"', 7.2, 41.5],
+  ['BALCONY (2F)', '9\'-6" × 6\'-3"', 19.0, 44.2],
+  ['STUDY / GUEST (2F)', '13\'-0" × 11\'-6"', 30.8, 41.5],
+];
+f2RoomSpecs.forEach(([title, dims, rx, ry]) => {
+  const div = document.createElement('div');
+  div.className = 'room-label';
+  div.innerHTML = `${title}<span>${dims}</span>`;
+  const obj = new CSS2DObject(div);
+  obj.position.set(rx, f2Top + 0.8, ry);
+  f2LabelsGroup.add(obj);
+});
+
+// 5b. Door & Window Dimension Callouts + Schedule Data
+const DOOR_SCHEDULE = [
+  { tag: 'MD', type: 'Main Double Door (60×84)', w: "5'-0\"", h: "7'-0\"", wFt: 5.0, loc: 'Entrance Foyer', x: 19.0, y: HOUSE_D - 0.3, z: DOOR_H + 0.6 },
+  { tag: 'D1', type: 'Bedroom Door (32×84)', w: "2'-8\"", h: "7'-0\"", wFt: 2.67, loc: 'Bedroom 1', x: 14.0, y: 37.6, z: DOOR_H + 0.5 },
+  { tag: 'D1', type: 'Bedroom Door (32×84)', w: "2'-8\"", h: "7'-0\"", wFt: 2.67, loc: 'Bedroom 2', x: 25.58, y: 35.8, z: DOOR_H + 0.5 },
+  { tag: 'D1', type: 'Bedroom Door (32×84)', w: "2'-8\"", h: "7'-0\"", wFt: 2.67, loc: 'Bedroom 4', x: 25.58, y: 12.0, z: DOOR_H + 0.5 },
+  { tag: 'D2', type: 'Room / Kitchen Door (32×84)', w: "2'-8\"", h: "7'-0\"", wFt: 2.67, loc: 'Bedroom 3', x: 12.4, y: 12.0, z: DOOR_H + 0.5 },
+  { tag: 'D2', type: 'Room / Kitchen Door (32×84)', w: "2'-8\"", h: "7'-0\"", wFt: 2.67, loc: 'Kitchen 2', x: 7.5, y: 19.9, z: DOOR_H + 0.5 },
+  { tag: 'D3', type: 'Toilet Door (28×84)', w: "2'-4\"", h: "7'-0\"", wFt: 2.33, loc: 'Att. Toilet 1', x: 15.9, y: 8.1, z: DOOR_H + 0.5 },
+  { tag: 'D3', type: 'Toilet Door (28×84)', w: "2'-4\"", h: "7'-0\"", wFt: 2.33, loc: 'Att. Toilet 2', x: 22.1, y: 8.1, z: DOOR_H + 0.5 },
+  { tag: 'D3', type: 'Toilet Door (28×84)', w: "2'-4\"", h: "7'-0\"", wFt: 2.33, loc: 'Common Toilet', x: 31.0, y: 13.75, z: DOOR_H + 0.5 },
+  { tag: 'DP', type: 'Puja Arch Opening', w: "3'-9.6\"", h: "7'-6\"", wFt: 3.8, loc: 'Puja Room', x: 5.5, y: 32.9, z: DOOR_H + 0.9 },
+  { tag: 'DK', type: 'Kitchen Arch', w: "5'-0\"", h: "7'-6\"", wFt: 5.0, loc: 'Kitchen 1', x: 27.0, y: 25.0, z: DOOR_H + 0.9 },
+];
+
+const WINDOW_SCHEDULE = [
+  { tag: 'W1', type: 'Front Window', w: "5'-6\"", h: "4'-6\"", sill: "2'-6\"", wFt: 5.5, loc: 'Bedroom 1 Front', x: 7.25, y: HOUSE_D - 0.3, z: WIN_HEAD + 0.5 },
+  { tag: 'W1', type: 'Front Window', w: "5'-6\"", h: "4'-6\"", sill: "2'-6\"", wFt: 5.5, loc: 'Bedroom 2 Front', x: 30.75, y: HOUSE_D - 0.3, z: WIN_HEAD + 0.5 },
+  { tag: 'W2', type: 'Standard Window', w: "5'-0\"", h: "4'-6\"", sill: "2'-6\"", wFt: 5.0, loc: 'Bedroom 3 Back', x: 7.0, y: 0.3, z: WIN_HEAD + 0.5 },
+  { tag: 'W2', type: 'Standard Window', w: "5'-0\"", h: "4'-6\"", sill: "2'-6\"", wFt: 5.0, loc: 'Bedroom 4 Back', x: 31.0, y: 0.3, z: WIN_HEAD + 0.5 },
+  { tag: 'W2', type: 'Standard Window', w: "5'-0\"", h: "4'-6\"", sill: "2'-6\"", wFt: 5.0, loc: 'Bedroom 3 Left', x: 0.3, y: 6.25, z: WIN_HEAD + 0.5 },
+  { tag: 'W2', type: 'Standard Window', w: "5'-0\"", h: "4'-6\"", sill: "2'-6\"", wFt: 5.0, loc: 'Bedroom 1 Left', x: 0.3, y: 41.5, z: WIN_HEAD + 0.5 },
+  { tag: 'W2', type: 'Standard Window', w: "5'-0\"", h: "4'-6\"", sill: "2'-6\"", wFt: 5.0, loc: 'Bedroom 4 Right', x: PLOT_W - 0.3, y: 6.25, z: WIN_HEAD + 0.5 },
+  { tag: 'W2', type: 'Standard Window', w: "5'-0\"", h: "4'-6\"", sill: "2'-6\"", wFt: 5.0, loc: 'Bedroom 2 Right', x: PLOT_W - 0.3, y: 41.5, z: WIN_HEAD + 0.5 },
+  { tag: 'W3', type: 'Kitchen 2 Window', w: "4'-6\"", h: "4'-6\"", sill: "2'-6\"", wFt: 4.5, loc: 'Kitchen 2 Left', x: 0.3, y: 16.75, z: WIN_HEAD + 0.5 },
+  { tag: 'W4', type: 'Kitchen 1 Window', w: "4'-0\"", h: "4'-6\"", sill: "2'-6\"", wFt: 4.0, loc: 'Kitchen 1 Right', x: PLOT_W - 0.3, y: 23.5, z: WIN_HEAD + 0.5 },
+  { tag: 'V1', type: 'Toilet Ventilator', w: "2'-0\"", h: "2'-0\"", sill: "5'-0\"", wFt: 2.0, loc: 'Att. Toilet 1', x: 16.5, y: 0.3, z: VENT_HEAD + 0.5 },
+  { tag: 'V1', type: 'Toilet Ventilator', w: "2'-0\"", h: "2'-0\"", sill: "5'-0\"", wFt: 2.0, loc: 'Att. Toilet 2', x: 21.5, y: 0.3, z: VENT_HEAD + 0.5 },
+  { tag: 'V2', type: 'Common Toilet Vent', w: "2'-6\"", h: "2'-0\"", sill: "5'-0\"", wFt: 2.5, loc: 'Common Toilet', x: PLOT_W - 0.3, y: 15.25, z: VENT_HEAD + 0.5 },
+];
+
+DOOR_SCHEDULE.forEach((d) => {
+  const div = document.createElement('div');
+  div.className = 'opening-label door';
+  div.textContent = `${d.tag} ${d.w}×${d.h}`;
+  const obj = new CSS2DObject(div);
+  obj.position.set(d.x, d.z, d.y);
+  openingsLabelsGroup.add(obj);
+});
+WINDOW_SCHEDULE.forEach((w) => {
+  const div = document.createElement('div');
+  div.className = 'opening-label win';
+  div.textContent = `${w.tag} ${w.w}×${w.h}`;
+  const obj = new CSS2DObject(div);
+  obj.position.set(w.x, w.z, w.y);
+  openingsLabelsGroup.add(obj);
+});
+
+// Overall Map Dimension Lines (38'-0" x 59'-10", House 47'-10", Parking 12'-0") + Wall/Ceiling Callouts
 const dimLineMat = new THREE.LineBasicMaterial({ color: 0xa1a1aa, transparent: true, opacity: 0.75 });
-function addDimLine(x0, y0, x1, y1, text, tx, ty) {
-  const yPos = 0.2;
-  const pts = [new THREE.Vector3(x0, yPos, y0), new THREE.Vector3(x1, yPos, y1)];
+function addDimLine(x0, y0, x1, y1, text, tx, ty, zY = 0.2) {
+  const pts = [new THREE.Vector3(x0, zY, y0), new THREE.Vector3(x1, zY, y1)];
   const tick = 0.7;
   const isHoriz = Math.abs(y1 - y0) < 0.01;
   if (isHoriz) {
     pts.push(
-      new THREE.Vector3(x0, yPos, y0 - tick), new THREE.Vector3(x0, yPos, y0 + tick),
-      new THREE.Vector3(x1, yPos, y1 - tick), new THREE.Vector3(x1, yPos, y1 + tick)
+      new THREE.Vector3(x0, zY, y0 - tick), new THREE.Vector3(x0, zY, y0 + tick),
+      new THREE.Vector3(x1, zY, y1 - tick), new THREE.Vector3(x1, zY, y1 + tick)
     );
   } else {
     pts.push(
-      new THREE.Vector3(x0 - tick, yPos, y0), new THREE.Vector3(x0 + tick, yPos, y0),
-      new THREE.Vector3(x1 - tick, yPos, y1), new THREE.Vector3(x1 + tick, yPos, y1)
+      new THREE.Vector3(x0 - tick, zY, y0), new THREE.Vector3(x0 + tick, zY, y0),
+      new THREE.Vector3(x1 - tick, zY, y1), new THREE.Vector3(x1 + tick, zY, y1)
     );
   }
   const geo = new THREE.BufferGeometry().setFromPoints(pts);
-  labelsGroup.add(new THREE.LineSegments(geo, dimLineMat));
+  dimsGroup.add(new THREE.LineSegments(geo, dimLineMat));
 
   const div = document.createElement('div');
   div.className = 'room-label';
   div.textContent = text;
   const obj = new CSS2DObject(div);
-  obj.position.set(tx, yPos + 0.3, ty);
-  labelsGroup.add(obj);
+  obj.position.set(tx, zY + 0.3, ty);
+  dimsGroup.add(obj);
 }
 
 addDimLine(0, -2.2, PLOT_W, -2.2, '38\'-0"', PLOT_W / 2, -2.2);
 addDimLine(-2.2, 0, -2.2, PLOT_D, '59\'-10"', -2.2, PLOT_D / 2);
 addDimLine(PLOT_W + 2.2, 0, PLOT_W + 2.2, HOUSE_D, '47\'-10"', PLOT_W + 2.2, HOUSE_D / 2);
 addDimLine(PLOT_W + 2.2, HOUSE_D, PLOT_W + 2.2, PLOT_D, '12\'-0"', PLOT_W + 2.2, (HOUSE_D + PLOT_D) / 2);
+addDimLine(22.0, PLOT_D + 1.8, 37.4, PLOT_D + 1.8, '15\'-5" GATE', 29.7, PLOT_D + 1.8);
+
+// Vertical & Wall Thickness Callouts
+const wallCallouts = [
+  ['EXT WALL 9"', 0.375, WALL_H + 0.4, 28.0],
+  ['INT WALL 6"', 14.0, WALL_H + 0.4, 20.0],
+  ['GF CLG 9\'-0" (+1\'-0" PLINTH)', -2.8, 5.5, 10.0],
+];
+wallCallouts.forEach(([txt, cx, cy, cz]) => {
+  const div = document.createElement('div');
+  div.className = 'opening-label';
+  div.textContent = txt;
+  const obj = new CSS2DObject(div);
+  obj.position.set(cx, cy, cz);
+  dimsGroup.add(obj);
+});
 
 // UI Bindings
 const toggleUiBtn = document.getElementById('toggle-ui-btn');
@@ -686,13 +909,35 @@ function setCamera(pos, target) {
 document.getElementById('view-iso').onclick = () => setCamera([19, 54, 82], [19, 3, 30]);
 document.getElementById('view-top').onclick = () => setCamera([19, 85, 30.01], [19, 0, 30]);
 document.getElementById('view-front').onclick = () => setCamera([19, 18, 92], [19, 5, 35]);
+document.getElementById('view-back').onclick = () => setCamera([19, 20, -40], [19, 5, 15]);
+document.getElementById('view-side').onclick = () => setCamera([-45, 22, 30], [15, 5, 30]);
 document.getElementById('view-living').onclick = () => setCamera([18, 22, 38], [17, 3, 22]);
+document.getElementById('view-floor2').onclick = () => {
+  const f2Toggle = document.getElementById('toggle-floor2');
+  if (!f2Toggle.checked) {
+    f2Toggle.checked = true;
+    f2Toggle.dispatchEvent(new Event('change'));
+  }
+  setCamera([19, 48, 72], [19, 13, 28]);
+};
 
 document.getElementById('toggle-furniture').onchange = (e) => {
   furnitureGroup.visible = e.target.checked;
+  f2FurnitureGroup.visible = e.target.checked;
 };
 document.getElementById('toggle-doors').onchange = (e) => {
   doorsGroup.visible = e.target.checked;
+  f2DoorsGroup.visible = e.target.checked;
+};
+document.getElementById('toggle-openings-dims').onchange = (e) => {
+  openingsLabelsGroup.visible = e.target.checked;
+};
+document.getElementById('toggle-swings').onchange = (e) => {
+  swingsGroup.visible = e.target.checked;
+};
+document.getElementById('toggle-dims').onchange = (e) => {
+  dimsGroup.visible = e.target.checked;
+  syncFloatingBar();
 };
 const matXrayBrick = new THREE.MeshStandardMaterial({ color: 0xb94e38, roughness: 0.8, side: THREE.DoubleSide });
 const matXrayConc = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85, side: THREE.DoubleSide });
@@ -742,10 +987,8 @@ const beamSegments = [
   [0.375, 47.455, 37.625, 47.455],
   // N-S beams (constant X)
   [0.375, 0.375, 0.375, 47.455],
-  [7.5, 12.0, 7.5, 21.5],
   [14.0, 0.375, 14.0, 47.455],
   [24.0, 0.375, 24.0, 47.455],
-  [31.0, 12.0, 31.0, 19.0],       // Common Toilet left wall beam (y=12.0..19.0)
   [37.625, 0.375, 37.625, 47.455],
 ];
 beamSegments.forEach(([x0, y0, x1, y1]) => {
@@ -784,11 +1027,6 @@ beamSegments.forEach(([x0, y0, x1, y1]) => {
   footingMeshes.push(mPlinth);
 });
 
-// Tag all meshes with their construction role for exact BOQ calculation & Material X-Ray
-function tagRole(mesh, role) {
-  mesh.userData.role = role;
-}
-
 function computeExactBOQ() {
   const hasF2 = floor2Group.visible;
   const hasRoof = roofGroup.visible;
@@ -824,12 +1062,13 @@ function computeExactBOQ() {
   const gfCols = colCoords.length * 0.81 * 0.96 * (WALL_H + 0.45 + 1.73);
   const plinthBeams = totalBeamLen * 0.85 * 0.81;
   const gfPcc = PLOT_W * HOUSE_D * 0.5 + PLOT_W * (PLOT_D - HOUSE_D) * 0.4;
-  const gfLintels = 59;
+  // Lintels computed from actual Door & Window opening widths (+1.0 ft bearing, 0.75 ft thick, 0.5 ft deep)
+  const gfLintels = [...DOOR_SCHEDULE, ...WINDOW_SCHEDULE].reduce((s, o) => s + (o.wFt + 1.0) * 0.75 * 0.5, 0);
   const chimneyCutoutArea = 1.7 * 3.5;
   const roofSlabVol = (PLOT_W * HOUSE_D) * 0.9;
   const f2SlabVol = (PLOT_W * HOUSE_D - chimneyCutoutArea) * 0.9;
   const f2Cols = colCoords.length * 0.81 * 0.96 * 9.5;
-  const f2Lintels = 52;
+  const f2Lintels = gfLintels * 0.88;
 
   const concreteCuFt = Math.round(
     gfFootings + plinthBeams + gfCols + gfPcc + gfLintels + gfBeamVol +
@@ -931,9 +1170,13 @@ function applyViewMode() {
   if (mode === 'xray') {
     furnitureGroup.visible = false;
     doorsGroup.visible = false;
+    f2FurnitureGroup.visible = false;
+    f2DoorsGroup.visible = false;
   } else {
     furnitureGroup.visible = document.getElementById('toggle-furniture').checked;
     doorsGroup.visible = document.getElementById('toggle-doors').checked;
+    f2FurnitureGroup.visible = document.getElementById('toggle-furniture').checked;
+    f2DoorsGroup.visible = document.getElementById('toggle-doors').checked;
   }
   syncFloatingBar();
   updateMaterialEstimate();
@@ -942,6 +1185,7 @@ function applyViewMode() {
 const floatingBar = document.getElementById('floating-bar');
 const xraySep = document.getElementById('xray-sep');
 const floatLabelsBtn = document.getElementById('float-labels-btn');
+const floatDimsBtn = document.getElementById('float-dims-btn');
 
 function syncFloatingBar() {
   const mode = viewModeSel.value;
@@ -955,6 +1199,7 @@ function syncFloatingBar() {
     btn.classList.toggle('active', xrayHighlight === btn.dataset.xray);
   });
   floatLabelsBtn.classList.toggle('active', labelsGroup.visible);
+  floatDimsBtn.classList.toggle('active', dimsGroup.visible);
 }
 
 floatingBar.querySelectorAll('[data-mode]').forEach((btn) => {
@@ -979,6 +1224,91 @@ floatLabelsBtn.onclick = () => {
   document.getElementById('toggle-labels').checked = next;
   syncFloatingBar();
 };
+floatDimsBtn.onclick = () => {
+  const next = !dimsGroup.visible;
+  dimsGroup.visible = next;
+  document.getElementById('toggle-dims').checked = next;
+  syncFloatingBar();
+};
+
+// Door & Window Schedule Modal + CSV Export
+const scheduleModal = document.getElementById('schedule-modal');
+const scheduleBody = document.getElementById('schedule-body');
+function openScheduleModal() {
+  const doorRows = DOOR_SCHEDULE.map((d) =>
+    `<tr><td><strong>${d.tag}</strong></td><td>${d.type}</td><td>${d.w} × ${d.h}</td><td>0'-0"</td><td>${d.loc}</td></tr>`
+  ).join('');
+  const winRows = WINDOW_SCHEDULE.map((w) =>
+    `<tr><td><strong>${w.tag}</strong></td><td>${w.type}</td><td>${w.w} × ${w.h}</td><td>${w.sill}</td><td>${w.loc}</td></tr>`
+  ).join('');
+  scheduleBody.innerHTML = `
+    <div>
+      <div class="section-title">Door Schedule (Ground Floor — 2F Mirrored)</div>
+      <table class="sched-table"><thead><tr><th>Tag</th><th>Type</th><th>Size (W × H)</th><th>Sill</th><th>Location</th></tr></thead><tbody>${doorRows}</tbody></table>
+    </div>
+    <div>
+      <div class="section-title">Window &amp; Ventilator Schedule</div>
+      <table class="sched-table"><thead><tr><th>Tag</th><th>Type</th><th>Size (W × H)</th><th>Sill</th><th>Location</th></tr></thead><tbody>${winRows}</tbody></table>
+    </div>`;
+  scheduleModal.style.display = 'flex';
+}
+document.getElementById('btn-schedule').onclick = openScheduleModal;
+document.getElementById('float-schedule-btn').onclick = openScheduleModal;
+document.getElementById('close-schedule-btn').onclick = () => { scheduleModal.style.display = 'none'; };
+scheduleModal.onclick = (e) => { if (e.target === scheduleModal) scheduleModal.style.display = 'none'; };
+
+// 2D Engineering Drawing / Blueprint Modal
+const blueprintModal = document.getElementById('blueprint-modal');
+const blueprintSheet = document.getElementById('blueprint-sheet');
+let bpFloor = 'gf';
+let bpGrid = true;
+function renderBlueprint() {
+  blueprintSheet.innerHTML = renderBlueprintSVG({
+    floor: bpFloor,
+    showGrid: bpGrid,
+    doorSchedule: DOOR_SCHEDULE,
+    windowSchedule: WINDOW_SCHEDULE,
+  });
+  document.getElementById('bp-floor-gf').classList.toggle('primary', bpFloor === 'gf');
+  document.getElementById('bp-floor-2f').classList.toggle('primary', bpFloor === '2f');
+  document.getElementById('bp-cols-toggle').classList.toggle('active', bpGrid);
+}
+function openBlueprintModal() {
+  bpFloor = floor2Group.visible ? '2f' : 'gf';
+  renderBlueprint();
+  blueprintModal.style.display = 'flex';
+}
+document.getElementById('btn-blueprint').onclick = openBlueprintModal;
+document.getElementById('float-blueprint-btn').onclick = openBlueprintModal;
+document.getElementById('close-blueprint-btn').onclick = () => { blueprintModal.style.display = 'none'; };
+blueprintModal.onclick = (e) => { if (e.target === blueprintModal) blueprintModal.style.display = 'none'; };
+document.getElementById('bp-floor-gf').onclick = () => { bpFloor = 'gf'; renderBlueprint(); };
+document.getElementById('bp-floor-2f').onclick = () => { bpFloor = '2f'; renderBlueprint(); };
+document.getElementById('bp-cols-toggle').onclick = () => { bpGrid = !bpGrid; renderBlueprint(); };
+document.getElementById('bp-print').onclick = () => window.print();
+document.getElementById('bp-download-svg').onclick = () => {
+  const svgText = blueprintSheet.innerHTML;
+  downloadBlob(new Blob([svgText], { type: 'image/svg+xml' }), `house_engineering_drawing_${bpFloor}.svg`);
+};
+
+document.getElementById('export-boq-csv').onclick = () => {
+  const b = computeExactBOQ();
+  const lines = [
+    'Category,Item,Quantity,Unit / Notes',
+    `BOQ,Built-up Area,${b.builtUpSqFt},sq.ft (+456 sq.ft Parking)`,
+    `BOQ,Bricks (9"/6"),${b.bricksCount},pcs (${b.brickVol} cu.ft)`,
+    `BOQ,Concrete (M20),${b.concreteCuFt},cu.ft (${b.concreteM3} m3)`,
+    `BOQ,Reinforcement Steel,${b.steelTons},Tons TMT`,
+    `BOQ,Cement (50 kg),${b.cementBags},bags`,
+    `BOQ,River Sand,${b.sandCuFt},cu.ft`,
+    `BOQ,Gravel (20 mm),${b.gravelCuFt},cu.ft`,
+    '',
+    'Tag,Type,Width x Height,Sill,Location',
+    ...DOOR_SCHEDULE.map((d) => `${d.tag},${d.type},${d.w} x ${d.h},0'-0",${d.loc}`),
+    ...WINDOW_SCHEDULE.map((w) => `${w.tag},${w.type},${w.w} x ${w.h},${w.sill},${w.loc}`),
+  ];
+  downloadBlob(new Blob([lines.join('\n')], { type: 'text/csv' }), 'house_boq_and_schedule.csv');
+};
 
 viewModeSel.onchange = () => {
   xrayHighlight = 'all';
@@ -987,6 +1317,8 @@ viewModeSel.onchange = () => {
 
 document.getElementById('toggle-floor2').onchange = (e) => {
   floor2Group.visible = e.target.checked;
+  f2LabelsGroup.visible = e.target.checked;
+  gfRoomLabelsGroup.visible = !e.target.checked;
   const yOff = e.target.checked ? 9.9 : 0;
   roofGroup.position.y = yOff;
   applyViewMode();
@@ -1013,7 +1345,7 @@ elevCut.oninput = (e) => {
   else if (h < 8.5) tag = 'GF Walls';
   else if (h < 11.5) tag = 'GF Beams';
   else if (h < 20.5) tag = '2nd Floor';
-  else if (h < 27.5) tag = 'Roof/Mumty';
+  else if (h < 27.5) tag = 'Roof/Parapet';
   elevVal.innerHTML = `${h.toFixed(1)} ft<br/><span style="color:var(--muted);font-weight:400;">${tag}</span>`;
 };
 
@@ -1021,9 +1353,89 @@ document.getElementById('wall-height').oninput = (e) => {
   const pct = Number(e.target.value);
   document.getElementById('wall-height-val').textContent = `${pct}%`;
   const scaleY = pct / 100;
-  wallCutawayGroup.scale.y = scaleY;
-  wallCutawayGroup.position.y = BASE_H * (1 - scaleY);
+  [wallCutawayGroup, winFramesGroup, doorsGroup].forEach((grp) => {
+    grp.scale.y = scaleY;
+    grp.position.y = BASE_H * (1 - scaleY);
+  });
 };
+
+// Interactive 3D Distance Measurement Tool (press M or click Measure button)
+let measureActive = false;
+let measurePts = [];
+const btnMeasure = document.getElementById('btn-measure');
+const measureReadout = document.getElementById('measure-readout');
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2();
+let pointerDownPos = { x: 0, y: 0 };
+
+function fmtFeetInches(ft) {
+  const totalIn = Math.round(ft * 12);
+  const f = Math.floor(totalIn / 12);
+  const i = totalIn % 12;
+  return `${f}'-${i}"`;
+}
+
+function toggleMeasureMode() {
+  measureActive = !measureActive;
+  btnMeasure.classList.toggle('primary', measureActive);
+  measureReadout.style.display = measureActive ? 'block' : 'none';
+  if (!measureActive) {
+    measurePts = [];
+    measureGroup.clear();
+  } else {
+    measureReadout.textContent = 'Click 1st point on model…';
+  }
+}
+btnMeasure.onclick = toggleMeasureMode;
+window.addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() === 'm' && document.activeElement.tagName !== 'INPUT') {
+    toggleMeasureMode();
+  }
+});
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  pointerDownPos = { x: e.clientX, y: e.clientY };
+});
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!measureActive) return;
+  if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 5) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNDC, camera);
+  const hits = raycaster.intersectObjects([structureGroup, floor2Group, roofGroup, furnitureGroup], true)
+    .filter((h) => h.object.visible);
+  if (!hits.length) return;
+  const pt = hits[0].point.clone();
+  if (measurePts.length >= 2) {
+    measurePts = [];
+    measureGroup.clear();
+  }
+  measurePts.push(pt);
+  const marker = new THREE.Mesh(
+    new THREE.SphereGeometry(0.28, 12, 12),
+    new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+  );
+  marker.position.copy(pt);
+  measureGroup.add(marker);
+  if (measurePts.length === 1) {
+    measureReadout.textContent = 'Click 2nd point on model…';
+  } else {
+    const [p1, p2] = measurePts;
+    const distFt = p1.distanceTo(p2);
+    const distM = (distFt * 0.3048).toFixed(2);
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
+    measureGroup.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xfacc15 })));
+    const mid = p1.clone().add(p2).multiplyScalar(0.5);
+    const lblDiv = document.createElement('div');
+    lblDiv.className = 'opening-label door';
+    lblDiv.textContent = `${fmtFeetInches(distFt)} (${distM} m)`;
+    const lblObj = new CSS2DObject(lblDiv);
+    lblObj.position.set(mid.x, mid.y + 0.6, mid.z);
+    measureGroup.add(lblObj);
+    measureReadout.textContent = `Distance: ${fmtFeetInches(distFt)} (${distFt.toFixed(2)} ft / ${distM} m)`;
+  }
+});
 
 const scaleSelect = document.getElementById('print-scale');
 const printInfo = document.getElementById('print-info');
