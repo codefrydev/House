@@ -290,6 +290,48 @@
       background: var(--border);
       margin: 0 2px;
     }
+
+    .elevation-slider-wrap {
+      position: fixed;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+    .elevation-slider-wrap .elev-title {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .elevation-slider-wrap input[type="range"] {
+      writing-mode: vertical-lr;
+      direction: rtl;
+      height: 180px;
+      width: 22px;
+      accent-color: #eab308;
+      cursor: ns-resize;
+    }
+    .elevation-slider-wrap .elev-val {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      line-height: 1.25;
+      min-width: 54px;
+    }
   </style>
 
   <script type="importmap">
@@ -396,6 +438,12 @@
     Left-drag: Orbit • Right-drag: Pan • Scroll: Zoom • Press H: Hide/Show UI
   </div>
 
+  <div class="elevation-slider-wrap" title="Slice 3D model vertically by elevation">
+    <span class="elev-title">Cut</span>
+    <input type="range" id="elev-cut" min="-3.2" max="28" step="0.2" value="28" aria-label="Elevation Section Cut" />
+    <div class="elev-val" id="elev-val">28.0 ft<br/><span style="color:var(--muted);font-weight:400;">Full</span></div>
+  </div>
+
   <div class="floating-bar" id="floating-bar">
     <button data-mode="realistic" class="active">Realistic</button>
     <button data-mode="pla">PLA Print</button>
@@ -452,6 +500,9 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.localClippingEnabled = true;
+    const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 28.0);
+    renderer.clippingPlanes = [clipPlane];
     container.appendChild(renderer.domElement);
 
     const labelRenderer = new CSS2DRenderer();
@@ -690,7 +741,7 @@
     addFloor(24.25, 0.75, 37.25, 11.75, matWoodFloor);  // Bed 4
     addFloor(0.75, 36.08, 13.75, 47.08, matWoodFloor);  // Bed 1
     addFloor(24.25, 36.08, 37.25, 47.08, matWoodFloor); // Bed 2 (13'-0" x 11'-0")
-    addFloor(26.25, 28.75, 37.25, 36.08, matWoodFloor); // Study Nook (11'-0" x 7'-4")
+    addFloor(27.25, 28.75, 37.25, 36.08, matWoodFloor); // Study Nook (10'-0" x 7'-4")
     addFloor(14.25, 0.75, 23.75, 7.83, matBathFloor);   // Att Toilets
     addFloor(26.25, 12.25, 30.75, 18.75, matBathFloor); // Common Toilet
 
@@ -699,7 +750,7 @@
     addFloor(0.75, 21.75, 25.75, 30.08, matMarble);     // Prayer Alcove + Living/Dining Hall
     addFloor(5.75, 30.08, 13.75, 35.58, matMarble);     // Lower Hall beside Puja Room
     addFloor(14.25, 30.08, 23.75, 47.08, matMarble);    // Staircase & Entrance Foyer
-    addFloor(23.75, 30.08, 25.75, 35.58, matMarble);    // Hallway right
+    addFloor(23.75, 30.08, 26.75, 35.58, matMarble);    // Hallway right (leads to horizontal D1)
     addFloor(0.75, 12.25, 7.25, 21.25, matMarble);      // Kitchen 2 (6'-6" x 9'-0")
     addFloor(0.75, 30.58, 5.25, 35.58, matMarble);      // Puja Room (4'-6" x 5'-0")
     addFloor(26.25, 19.25, 37.25, 28.25, matMarble);    // Kitchen 1 (11'-0" x 9'-0")
@@ -754,7 +805,7 @@
     addBox(doorsGroup, 31.75, 15.9, BASE_H, 31.95, 18.25, DOOR_H, matWoodDark);  // Utility D3
     addBox(doorsGroup, 4.9, 18.2, BASE_H, 7.25, 18.4, DOOR_H, matWoodDark);       // Kitchen 2 D2 (on right wall, opening inward)
     addBox(doorsGroup, 11.0, 36.08, BASE_H, 11.2, 38.5, DOOR_H, matWoodDark);    // Bed 1 D1
-    addBox(doorsGroup, 24.25, 36.5, BASE_H, 26.8, 36.7, DOOR_H, matWoodDark);    // Bed 2 D1
+    addBox(doorsGroup, 24.25, 36.08, BASE_H, 24.45, 38.58, DOOR_H, matWoodDark);   // Bed 2 D1 (horizontal door, hinged at left)
 
     // 3. Interior Walls
     addWallY(13.75, 14.25, EXT_T, 8.33, matIntWall);  // Open vestibule y=8.33..11.75
@@ -808,10 +859,10 @@
       addBox(structureGroup, 14.25, sy0, BASE_H, 17.25, sy1, sz1, matWoodMed);
     }
 
-    // Bedroom 2 + Study Nook (Study Nook left wall flush with Kitchen 1 left wall at x=25.75..26.25)
-    addWallY(23.75, 24.25, 35.58, HOUSE_D - EXT_T, matIntWall, [[36.5, 39.2, BASE_H, DOOR_H]]);
-    addWallY(25.75, 26.25, 28.75, 36.08, matIntWall);
-    addWallX(24.25, 25.75, 35.58, 36.08, matIntWall);
+    // Bedroom 2 + Study Nook (D1 door is horizontal at y=35.58..36.08, x=24.25..26.75)
+    addWallY(23.75, 24.25, 35.58, HOUSE_D - EXT_T, matIntWall);
+    addWallY(26.75, 27.25, 28.75, 36.08, matIntWall);
+    addWallX(24.25, 26.75, 35.58, 36.08, matIntWall, [[24.25, 26.75, BASE_H, DOOR_H]]);
 
     // Front Boundary Walls & Planters
     const WALL_LOW_H = PATIO_H + 2.2;
@@ -978,7 +1029,9 @@
     addF2WallX(EXT_T, 13.75, 35.58, 36.08, matIntWall, [[11.0, 13.6, f2Floor, f2Door]]);
     addF2WallY(13.75, 14.25, 30.08, HOUSE_D - EXT_T, matIntWall);
     addF2WallX(14.25, 20.25, 40.58, 41.08, matIntWall, [[14.5, 17.5, f2Floor, f2Door]]);
-    addF2WallY(23.75, 24.25, 35.58, HOUSE_D - EXT_T, matIntWall, [[36.5, 39.2, f2Floor, f2Door]]);
+    addF2WallY(23.75, 24.25, 35.58, HOUSE_D - EXT_T, matIntWall);
+    addF2WallY(26.75, 27.25, 28.75, 36.08, matIntWall);
+    addF2WallX(24.25, 26.75, 35.58, 36.08, matIntWall, [[24.25, 26.75, f2Floor, f2Door]]);
 
     // Floor 2 Staircase continuing up to Roof
     for (let i = 0; i < nSteps; i++) {
@@ -1060,7 +1113,7 @@
       ['STAIRCASE', '6\'-0" × 10\'-6"', 17.2, 35.5],
       ['BEDROOM 1', '13\'-0" × 11\'-0"', 7.2, 41.5],
       ['ENTRANCE FOYER', '9\'-6" × 6\'-0"', 19.0, 44.0],
-      ['STUDY NOOK', '11\'-0" × 7\'-4"', 31.7, 32.4],
+      ['STUDY NOOK', '10\'-0" × 7\'-4"', 32.2, 32.4],
       ['BEDROOM 2', '13\'-0" × 11\'-0"', 30.8, 41.5],
       ['PARKING', '15\'-0" × 12\'-0"', 29.0, 54.0],
     ];
@@ -1138,10 +1191,11 @@
     document.getElementById('toggle-doors').onchange = (e) => {
       doorsGroup.visible = e.target.checked;
     };
-    const matXrayBrick = new THREE.MeshStandardMaterial({ color: 0xb94e38, roughness: 0.8 });
-    const matXrayConc = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
-    const matXraySteel = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.45, metalness: 0.35 });
-    const matXrayDim = new THREE.MeshStandardMaterial({ color: 0x334155, transparent: true, opacity: 0.18 });
+    const matXrayBrick = new THREE.MeshStandardMaterial({ color: 0xb94e38, roughness: 0.8, side: THREE.DoubleSide });
+    const matXrayConc = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85, side: THREE.DoubleSide });
+    const matXraySteel = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.45, metalness: 0.35, side: THREE.DoubleSide });
+    const matXrayFooting = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85, side: THREE.DoubleSide });
+    const matXrayDim = new THREE.MeshStandardMaterial({ color: 0x334155, transparent: true, opacity: 0.14, depthWrite: false });
 
     // 22 Structural RCC Columns (9" x 12" embedded inside wall intersections — max span <= 18'-6", zero floating columns)
     const colCoords = [
@@ -1159,39 +1213,67 @@
       [0.375, 47.455], [14.0, 47.455], [24.0, 47.455], [37.625, 47.455],
     ];
     const colMeshes = [];
+    const footingMeshes = [];
+    const f2FrameGroup = new THREE.Group();
+    columnsGroup.add(f2FrameGroup);
+    const plinthY = 0.5;
     colCoords.forEach(([cx, cy]) => {
-      const m = addBox(columnsGroup, cx - 0.375, cy - 0.45, BASE_H, cx + 0.375, cy + 0.45, WALL_H + 0.4, matXraySteel);
+      // Isolated RCC Footing (4'-0" x 4'-0" x 1'-3" below ground)
+      const f = addBox(columnsGroup, cx - 2.0, cy - 2.0, -3.0, cx + 2.0, cy + 2.0, -1.75, matXrayFooting);
+      if (f) footingMeshes.push(f);
+      // Column Pedestal + Ground Floor Column (continuous from footing -1.75 up to roof WALL_H+0.4)
+      const m = addBox(columnsGroup, cx - 0.375, cy - 0.45, -1.75, cx + 0.375, cy + 0.45, WALL_H + 0.4, matXraySteel);
       if (m) colMeshes.push(m);
+      // Second Floor Column extension (WALL_H+0.4 .. WALL_H+9.9)
+      const m2 = addBox(f2FrameGroup, cx - 0.375, cy - 0.45, WALL_H + 0.4, cx + 0.375, cy + 0.45, WALL_H + 9.9, matXraySteel);
+      if (m2) colMeshes.push(m2);
     });
 
-    // Overhead RCC Frame Beams (100% orthogonal E-W & N-S grid at WALL_H — zero diagonal kinks)
+    // Overhead RCC Frame Beams (at WALL_H) + Plinth Beams (at ground/plinth level z = 0.45)
     const beamSegments = [
       // E-W beams (constant Y)
       [0.375, 0.375, 37.625, 0.375],
       [0.375, 12.0, 37.625, 12.0],
       [24.0, 19.0, 37.625, 19.0],
       [0.375, 21.5, 14.0, 21.5],
-      [26.0, 28.5, 37.625, 28.5],
-      [14.0, 30.33, 24.0, 30.33],
+      [24.0, 28.5, 37.625, 28.5],     // Extends cleanly into X=24.0 primary girder
+      [14.0, 30.33, 24.0, 30.33],     // Staircase top/landing beam
       [0.375, 35.83, 37.625, 35.83],
+      [14.0, 40.83, 24.0, 40.83],     // Staircase starter / Foyer divider beam
       [0.375, 47.455, 37.625, 47.455],
       // N-S beams (constant X)
       [0.375, 0.375, 0.375, 47.455],
       [7.5, 12.0, 7.5, 21.5],
       [14.0, 0.375, 14.0, 47.455],
       [24.0, 0.375, 24.0, 47.455],
-      [26.0, 12.0, 26.0, 35.83],
+      [26.0, 19.0, 26.0, 28.5],       // Kitchen 1 left wall beam (framed between y=19.0 & y=28.5)
+      [27.0, 28.5, 27.0, 35.83],      // Study Nook left wall beam (framed between y=28.5 & y=35.83)
       [37.625, 0.375, 37.625, 47.455],
     ];
     beamSegments.forEach(([x0, y0, x1, y1]) => {
       const dx = x1 - x0, dy = y1 - y0;
       const len = Math.hypot(dx, dy);
-      const geo = new THREE.BoxGeometry(len, 0.6, 0.6);
-      const m = new THREE.Mesh(geo, matXraySteel);
-      m.position.set((x0 + x1) / 2, WALL_H + 0.1, (y0 + y1) / 2);
-      m.rotation.y = -Math.atan2(dy, dx);
-      columnsGroup.add(m);
-      colMeshes.push(m);
+      const angle = -Math.atan2(dy, dx);
+      // Roof/Tie Beam (Ground Floor)
+      const geoTop = new THREE.BoxGeometry(len, 0.6, 0.6);
+      const mTop = new THREE.Mesh(geoTop, matXraySteel);
+      mTop.position.set((x0 + x1) / 2, WALL_H + 0.1, (y0 + y1) / 2);
+      mTop.rotation.y = angle;
+      columnsGroup.add(mTop);
+      colMeshes.push(mTop);
+      // Second Floor Roof Beam
+      const mTop2 = new THREE.Mesh(geoTop, matXraySteel);
+      mTop2.position.set((x0 + x1) / 2, WALL_H + 9.6, (y0 + y1) / 2);
+      mTop2.rotation.y = angle;
+      f2FrameGroup.add(mTop2);
+      colMeshes.push(mTop2);
+      // Plinth Beam (at ground/slab base)
+      const geoPlinth = new THREE.BoxGeometry(len, 0.85, 0.75);
+      const mPlinth = new THREE.Mesh(geoPlinth, matXrayFooting);
+      mPlinth.position.set((x0 + x1) / 2, plinthY, (y0 + y1) / 2);
+      mPlinth.rotation.y = angle;
+      columnsGroup.add(mPlinth);
+      footingMeshes.push(mPlinth);
     });
 
     // Tag all meshes with their construction role for exact BOQ calculation & Material X-Ray
@@ -1283,7 +1365,8 @@
     function applyViewMode() {
       const mode = viewModeSel.value;
       columnsGroup.visible = (mode === 'xray');
-      columnsGroup.scale.y = floor2Group.visible ? 1.99 : 1.0;
+      // Keep substructure footings & plinth beams unscaled; only show 2nd floor frame extension when Floor 2 is active
+      f2FrameGroup.visible = (mode === 'xray' && floor2Group.visible);
 
       const assignGroup = (grp, isBrickGrp, skipChild = null) => {
         grp.traverse((c) => {
@@ -1315,6 +1398,9 @@
       assignGroup(doorsGroup, false);
       colMeshes.forEach((m) => {
         m.material = (xrayHighlight === 'all' || xrayHighlight === 'steel') ? matXraySteel : matXrayDim;
+      });
+      footingMeshes.forEach((m) => {
+        m.material = (xrayHighlight === 'all' || xrayHighlight === 'steel' || xrayHighlight === 'concrete') ? matXrayFooting : matXrayDim;
       });
 
       if (mode === 'xray') {
@@ -1395,6 +1481,21 @@
     };
 
     updateMaterialEstimate();
+
+    const elevCut = document.getElementById('elev-cut');
+    const elevVal = document.getElementById('elev-val');
+    elevCut.oninput = (e) => {
+      const h = Number(e.target.value);
+      clipPlane.constant = h;
+      let tag = 'Full';
+      if (h < -1.0) tag = 'Footings';
+      else if (h < 1.2) tag = 'Plinth';
+      else if (h < 8.5) tag = 'GF Walls';
+      else if (h < 11.5) tag = 'GF Beams';
+      else if (h < 20.5) tag = '2nd Floor';
+      else if (h < 27.5) tag = 'Roof/Mumty';
+      elevVal.innerHTML = `${h.toFixed(1)} ft<br/><span style="color:var(--muted);font-weight:400;">${tag}</span>`;
+    };
 
     document.getElementById('wall-height').oninput = (e) => {
       const pct = Number(e.target.value);

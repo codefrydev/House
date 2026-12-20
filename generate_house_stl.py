@@ -294,10 +294,10 @@ def build_structure(b: STLBuilder):
         sz1 = BASE_H + 4.5 + (i + 1) * (4.5 / n_steps)
         b.add_box(14.25, sy0, BASE_H, 17.25, sy1, sz1)
 
-    # Bedroom 2 + Study Nook (Study Nook left wall flush with Kitchen 1 left wall at x=25.75..26.25)
-    b.add_wall_y(23.75, 24.25, 35.58, HOUSE_D - EXT_T, [(36.5, 39.2, BASE_H, DOOR_H)])
-    b.add_wall_y(25.75, 26.25, 28.75, 36.08)
-    b.add_wall_x(24.25, 25.75, 35.58, 36.08)
+    # Bedroom 2 + Study Nook (D1 door is horizontal at y=35.58..36.08, x=24.25..26.75)
+    b.add_wall_y(23.75, 24.25, 35.58, HOUSE_D - EXT_T)  # Solid left wall of Bed 2
+    b.add_wall_y(26.75, 27.25, 28.75, 36.08)            # Study Nook left wall
+    b.add_wall_x(24.25, 26.75, 35.58, 36.08, [(24.25, 26.75, BASE_H, DOOR_H)])  # Horizontal D1 doorway
 
     # 7. Front Parking Boundary Walls & Planters
     WALL_LOW_H = PATIO_H + 2.2
@@ -476,7 +476,9 @@ def build_floor2(b: STLBuilder):
     b.add_wall_x(EXT_T, 13.75, 35.58, 36.08, [(11.0, 13.6, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)
     b.add_wall_y(13.75, 14.25, 30.08, HOUSE_D - EXT_T, z_bot=slab_t, z_top=f2_wall_h)
     b.add_wall_x(14.25, 20.25, 40.58, 41.08, [(14.5, 17.5, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)  # Balcony door
-    b.add_wall_y(23.75, 24.25, 35.58, HOUSE_D - EXT_T, [(36.5, 39.2, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)
+    b.add_wall_y(23.75, 24.25, 35.58, HOUSE_D - EXT_T, z_bot=slab_t, z_top=f2_wall_h)
+    b.add_wall_y(26.75, 27.25, 28.75, 36.08, z_bot=slab_t, z_top=f2_wall_h)
+    b.add_wall_x(24.25, 26.75, 35.58, 36.08, [(24.25, 26.75, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)
 
     # Staircase continuing up to Roof
     n_steps = 8
