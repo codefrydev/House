@@ -605,14 +605,13 @@
     addFloor(26.25, 12.25, 30.75, 18.75, matBathFloor); // Common Toilet
 
     // Marble / Tile areas (split cleanly with zero overlap)
-    addFloor(5.75, 12.25, 25.75, 17.75, matMarble);     // Upper Living Hall (beside Puja)
-    addFloor(0.75, 17.75, 25.75, 26.08, matMarble);     // Prayer Alcove + Living/Dining Hall
-    addFloor(7.75, 26.08, 25.75, 30.08, matMarble);     // Lower Living/Dining Hall
-    addFloor(7.75, 30.08, 13.75, 35.58, matMarble);     // Hallway left
+    addFloor(7.75, 12.25, 25.75, 21.75, matMarble);     // Upper Living Hall (beside Kitchen 2)
+    addFloor(0.75, 21.75, 25.75, 30.08, matMarble);     // Prayer Alcove + Living/Dining Hall
+    addFloor(5.75, 30.08, 13.75, 35.58, matMarble);     // Lower Hall beside Puja Room
     addFloor(14.25, 30.08, 23.75, 47.08, matMarble);    // Staircase & Entrance Foyer
     addFloor(23.75, 30.08, 25.75, 35.58, matMarble);    // Hallway right
-    addFloor(0.75, 12.25, 5.25, 17.25, matMarble);      // Puja Room (4'-6" x 5'-0")
-    addFloor(0.75, 26.58, 7.25, 35.58, matMarble);      // Kitchen 2 (6'-6" x 9'-0")
+    addFloor(0.75, 12.25, 7.25, 21.25, matMarble);      // Kitchen 2 (6'-6" x 9'-0")
+    addFloor(0.75, 30.58, 5.25, 35.58, matMarble);      // Puja Room (4'-6" x 5'-0")
     addFloor(26.25, 19.25, 37.25, 28.25, matMarble);    // Kitchen 1 (11'-0" x 9'-0")
     addFloor(31.25, 12.25, 37.25, 18.25, matMarble);    // Utility (6'-0" x 6'-0")
 
@@ -628,7 +627,7 @@
 
     const leftOps = [
       [3.75, 8.75, WIN_SILL, WIN_HEAD],
-      [28.5, 33.0, WIN_SILL, WIN_HEAD],
+      [14.5, 19.0, WIN_SILL, WIN_HEAD],
       [39.0, 44.0, WIN_SILL, WIN_HEAD],
     ];
     addWallY(0, EXT_T, EXT_T, HOUSE_D - EXT_T, matExtWall, leftOps);
@@ -657,13 +656,13 @@
     addBox(doorsGroup, 21.25, HOUSE_D - 2.3, BASE_H, 21.5, HOUSE_D - 0.1, DOOR_H, matWoodDark);
 
     // Interior Door Leaves (open into rooms so every doorway is clearly visible)
-    addBox(doorsGroup, 11.25, 9.4, BASE_H, 11.45, 11.75, DOOR_H, matWoodDark);   // Bed 3 D2
-    addBox(doorsGroup, 26.55, 9.4, BASE_H, 26.75, 11.75, DOOR_H, matWoodDark);   // Bed 4 D1
+    addBox(doorsGroup, 13.55, 9.4, BASE_H, 13.75, 11.75, DOOR_H, matWoodDark);   // Bed 3 D2 (hinged at right corner)
+    addBox(doorsGroup, 23.3, 9.4, BASE_H, 23.5, 11.75, DOOR_H, matWoodDark);     // Bed 4 D1 (in vestibule, hinged at right)
     addBox(doorsGroup, 14.75, 5.5, BASE_H, 14.95, 7.83, DOOR_H, matWoodDark);    // Att Toilet 1 D3
     addBox(doorsGroup, 23.05, 5.5, BASE_H, 23.25, 7.83, DOOR_H, matWoodDark);    // Att Toilet 2 D3
     addBox(doorsGroup, 26.25, 12.6, BASE_H, 28.6, 12.8, DOOR_H, matWoodDark);    // Common Toilet D3
     addBox(doorsGroup, 31.75, 15.9, BASE_H, 31.95, 18.25, DOOR_H, matWoodDark);  // Utility D3
-    addBox(doorsGroup, 4.9, 32.5, BASE_H, 7.25, 32.7, DOOR_H, matWoodDark);       // Kitchen 2 D2 (on right wall, opening inward)
+    addBox(doorsGroup, 4.9, 18.2, BASE_H, 7.25, 18.4, DOOR_H, matWoodDark);       // Kitchen 2 D2 (on right wall, opening inward)
     addBox(doorsGroup, 11.0, 36.08, BASE_H, 11.2, 38.5, DOOR_H, matWoodDark);    // Bed 1 D1
     addBox(doorsGroup, 24.25, 36.5, BASE_H, 26.8, 36.7, DOOR_H, matWoodDark);    // Bed 2 D1
 
@@ -677,18 +676,17 @@
 
     addWallX(EXT_T, PLOT_W - EXT_T, 11.75, 12.25, matIntWall, [
       [11.25, 13.75, BASE_H, DOOR_H],  // Bed 3 D2
-      [19.25, 23.75, BASE_H, WALL_H],  // Open right vestibule to Living Hall
-      [24.25, 26.75, BASE_H, DOOR_H],  // Bed 4 D1
+      [21.0, 23.5, BASE_H, DOOR_H],    // Bed 4 D1 (in vestibule)
     ]);
     addWallY(14.25, 14.75, 12.25, 14.0, matIntWall);
 
-    // Puja & Kitchen 2 (exact 4'-6" x 5'-0" Puja + open prayer alcove + 6'-6" x 9'-0" Kitchen 2)
+    // Left Wing: Kitchen 2 (6'-6" x 9'-0" at top) & Puja Room (4'-6" x 5'-0" at bottom)
     addWallyPuja();
     function addWallyPuja() {
-      addWallY(5.25, 5.75, 12.25, 17.75, matIntWall, [[13.5, 17.25, BASE_H, DOOR_H + 0.5]]);
-      addWallX(EXT_T, 5.25, 17.25, 17.75, matIntWall);
-      addWallX(EXT_T, 7.75, 26.08, 26.58, matIntWall);
-      addWallY(7.25, 7.75, 26.58, 35.58, matIntWall, [[32.5, 35.0, BASE_H, DOOR_H]]);
+      addWallY(7.25, 7.75, 12.25, 21.75, matIntWall, [[18.2, 20.7, BASE_H, DOOR_H]]);
+      addWallX(EXT_T, 7.25, 21.25, 21.75, matIntWall);
+      addWallX(EXT_T, 5.25, 30.08, 30.58, matIntWall);
+      addWallY(5.25, 5.75, 30.08, 35.58, matIntWall, [[31.0, 34.8, BASE_H, DOOR_H + 0.5]]);
     }
 
     // Right Wing (Common Toilet 4'-6" x 6'-6", Utility 6'-0" x 6'-0", Kitchen 1 11'-0" x 9'-0")
@@ -778,11 +776,11 @@
 
     // Center Hall Wardrobe (left half only) & Puja Altar
     addBox(furnitureGroup, 14.8, 12.3, BASE_H, 18.7, 13.8, BASE_H + 6.5, matWoodDark);
-    addBox(furnitureGroup, 1.0, 12.6, BASE_H, 4.9, 14.8, BASE_H + 3.5, matGold);
+    addBox(furnitureGroup, 1.0, 33.2, BASE_H, 4.9, 35.4, BASE_H + 3.5, matGold);
 
     // Kitchens & Utility
-    addBox(furnitureGroup, 0.8, 26.6, BASE_H, 2.55, 35.2, BASE_H + 2.8, matCounter);
-    addBox(furnitureGroup, 2.55, 26.6, BASE_H, 6.2, 28.4, BASE_H + 2.8, matCounter);
+    addBox(furnitureGroup, 0.8, 12.4, BASE_H, 2.55, 21.0, BASE_H + 2.8, matCounter);
+    addBox(furnitureGroup, 2.55, 12.4, BASE_H, 6.2, 14.2, BASE_H + 2.8, matCounter);
     addBox(furnitureGroup, 31.5, 12.4, BASE_H, 37.0, 14.4, BASE_H + 2.8, matCounter);
     addBox(furnitureGroup, 35.0, 19.4, BASE_H, 37.1, 28.0, BASE_H + 2.8, matCounter);
     addBox(furnitureGroup, 28.5, 25.8, BASE_H, 35.0, 28.0, BASE_H + 2.8, matCounter);
@@ -885,7 +883,7 @@
     addF2WallX(14.25, 18.75, 7.83, 8.33, matIntWall, [[14.75, 17.25, f2Floor, f2Door]]);
     addF2WallX(19.25, 23.75, 7.83, 8.33, matIntWall, [[20.75, 23.25, f2Floor, f2Door]]);
     addF2WallX(EXT_T, PLOT_W - EXT_T, 11.75, 12.25, matIntWall, [
-      [11.25, 13.75, f2Floor, f2Door], [19.25, 23.75, f2Floor, f2Top], [24.25, 26.75, f2Floor, f2Door],
+      [11.25, 13.75, f2Floor, f2Door], [21.0, 23.5, f2Floor, f2Door],
     ]);
     addF2WallX(EXT_T, 13.75, 35.58, 36.08, matIntWall, [[11.0, 13.6, f2Floor, f2Door]]);
     addF2WallY(13.75, 14.25, 30.08, HOUSE_D - EXT_T, matIntWall);
@@ -963,10 +961,10 @@
       ['ATT. TOILET', '4\'-6" × 7\'-1"', 16.5, 4.5],
       ['ATT. TOILET', '4\'-6" × 7\'-1"', 21.5, 4.5],
       ['BEDROOM 4', '13\'-0" × 11\'-0"', 30.8, 6.2],
-      ['PUJA ROOM', '4\'-6" × 5\'-0"', 3.0, 14.8],
+      ['KITCHEN 2', '6\'-6" × 9\'-0"', 4.0, 16.8],
       ['COMMON TOILET', '4\'-6" × 6\'-6"', 28.5, 15.5],
       ['UTILITY', '6\'-0" × 6\'-0"', 34.2, 15.2],
-      ['KITCHEN 2', '6\'-6" × 9\'-0"', 4.0, 31.0],
+      ['PUJA ROOM', '4\'-6" × 5\'-0"', 3.0, 33.0],
       ['KITCHEN 1', '11\'-0" × 9\'-0"', 31.8, 23.8],
       ['LIVING / DINING HALL', '18\'-0" × 17\'-10"', 16.8, 24.2],
       ['STAIRCASE', '6\'-0" × 10\'-6"', 17.2, 35.5],

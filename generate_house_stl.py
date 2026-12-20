@@ -203,7 +203,7 @@ def build_structure(b: STLBuilder):
     # Left wall (x = 0 .. 0.75)
     left_ops = [
         (3.75, 8.75, WIN_SILL, WIN_HEAD),   # Bedroom 3 W1
-        (28.5, 33.0, WIN_SILL, WIN_HEAD),   # Kitchen 2 W2
+        (14.5, 19.0, WIN_SILL, WIN_HEAD),   # Kitchen 2 W2
         (39.0, 44.0, WIN_SILL, WIN_HEAD),   # Bedroom 1 W1
     ]
     b.add_wall_y(0.0, EXT_T, EXT_T, HOUSE_D - EXT_T, left_ops)
@@ -243,20 +243,19 @@ def build_structure(b: STLBuilder):
     # Back Row bottom wall (y = 11.75 .. 12.25)
     b.add_wall_x(EXT_T, PLOT_W - EXT_T, 11.75, 12.25, [
         (11.25, 13.75, BASE_H, DOOR_H),  # Bedroom 3 D2
-        (19.25, 23.75, BASE_H, WALL_H),  # Open right vestibule to Living Hall
-        (24.25, 26.75, BASE_H, DOOR_H),  # Bedroom 4 D1
+        (21.0, 23.5, BASE_H, DOOR_H),    # Bedroom 4 D1 (in vestibule)
     ])
     # Wardrobe alcove nib wall in center hall (left half only, y = 12.25 .. 14.0)
     b.add_wall_y(14.25, 14.75, 12.25, 14.0)
 
-    # 4. Left Wing: Puja Room (4'-6" x 5'-0") & Kitchen 2 (6'-6" x 9'-0")
-    # Puja Room (x = 0.75..5.25, y = 12.25..17.25)
-    b.add_wall_y(5.25, 5.75, 12.25, 17.75, [(13.5, 17.25, BASE_H, DOOR_H + 0.5)])
-    b.add_wall_x(EXT_T, 5.25, 17.25, 17.75)
+    # 4. Left Wing: Kitchen 2 (6'-6" x 9'-0" at top) & Puja Room (4'-6" x 5'-0" at bottom)
+    # Kitchen 2 (x = 0.75..7.25, y = 12.25..21.25)
+    b.add_wall_y(7.25, 7.75, 12.25, 21.75, [(18.2, 20.7, BASE_H, DOOR_H)])
+    b.add_wall_x(EXT_T, 7.25, 21.25, 21.75)
 
-    # Kitchen 2 (x = 0.75..7.25, y = 26.58..35.58) — 6'-6" x 9'-0", shares wall with Bed 1
-    b.add_wall_x(EXT_T, 7.75, 26.08, 26.58)
-    b.add_wall_y(7.25, 7.75, 26.58, 35.58, [(32.5, 35.0, BASE_H, DOOR_H)])
+    # Puja Room (x = 0.75..5.25, y = 30.58..35.58) — shares bottom wall with Bed 1
+    b.add_wall_x(EXT_T, 5.25, 30.08, 30.58)
+    b.add_wall_y(5.25, 5.75, 30.08, 35.58, [(31.0, 34.8, BASE_H, DOOR_H + 0.5)])
 
     # 5. Right Wing: Common Toilet (4'-6" x 6'-6"), Utility (6'-0" x 6'-0"), Kitchen 1 (11'-0" x 9'-0")
     # Common Toilet (x = 26.25..30.75, y = 12.25..18.75)
@@ -470,8 +469,7 @@ def build_floor2(b: STLBuilder):
     b.add_wall_x(19.25, 23.75, 7.83, 8.33, [(20.75, 23.25, slab_t, f2_door_h)], z_bot=slab_t, z_top=f2_wall_h)
     b.add_wall_x(EXT_T, PLOT_W - EXT_T, 11.75, 12.25, [
         (11.25, 13.75, slab_t, f2_door_h),
-        (19.25, 23.75, slab_t, f2_wall_h),
-        (24.25, 26.75, slab_t, f2_door_h),
+        (21.0, 23.5, slab_t, f2_door_h),
     ], z_bot=slab_t, z_top=f2_wall_h)
 
     # Front Row Interior Walls (Bed 7, Balcony, Study/Guest)
@@ -522,12 +520,12 @@ def build_furniture(b: STLBuilder):
     # Center hall wardrobe (left half only)
     b.add_box(14.8, 12.3, BASE_H, 18.7, 13.8, BASE_H + 6.5)
 
-    # Puja Room altar
-    b.add_box(1.0, 12.6, BASE_H, 4.9, 14.8, BASE_H + 3.5)
+    # Kitchen 2 (top-left) L-counter & fridge
+    b.add_box(0.8, 12.4, BASE_H, 2.55, 21.0, BASE_H + 2.8)
+    b.add_box(2.55, 12.4, BASE_H, 6.2, 14.2, BASE_H + 2.8)
 
-    # Kitchen 2 (left) L-counter & fridge
-    b.add_box(0.8, 26.6, BASE_H, 2.55, 35.2, BASE_H + 2.8)
-    b.add_box(2.55, 26.6, BASE_H, 6.2, 28.4, BASE_H + 2.8)
+    # Puja Room altar (bottom-left above Bed 1)
+    b.add_box(1.0, 33.2, BASE_H, 4.9, 35.4, BASE_H + 3.5)
 
     # Common Toilet & Utility
     b.add_box(28.5, 15.8, BASE_H, 30.5, 17.5, BASE_H + 1.5)
