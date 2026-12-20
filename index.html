@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><link rel="icon" href="data:,">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>3D House Model &amp; Print Viewer — 38'-0" × 59'-10"</title>
@@ -9,12 +9,12 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+        "three": "./vendor/three.module.min.js",
+        "three/addons/": "./vendor/"
       }
     }
   </script>
-</head>
+<link rel="stylesheet" href="css/studio.css"></head>
 <body class="ui-hidden">
   <div id="canvas-container"></div>
 
@@ -22,10 +22,10 @@
 
   <div class="hud-header">
     <h1>Unified Residential Floor Plan — 3D Model</h1>
-    <p>38'-0" × 59'-10" • 4 Bedrooms • Puja Room • 2 Kitchens • Parking • External Stairs (Future 2F)</p>
+    <p>38'-0" × 59'-10" • 4 Bedrooms • Puja Room • 2 Kitchens • Parking</p>
   </div>
 
-  <aside class="controls-panel">
+  <aside class="controls-panel"><button onclick="document.getElementById('toggle-ui-btn').click()">Close tools ×</button>
     <div>
       <div class="section-title">Camera Views</div>
       <div class="btn-grid">
@@ -118,7 +118,7 @@
     <div class="dims-badge" id="print-info">
       <strong>Print Bed Size (1:100):</strong><br />
       115.8 × 182.4 × 30.5 mm<br />
-      Watertight manifold boxes — ready for Bambu Studio, PrusaSlicer &amp; Cura.
+      Preview in slicer before printing.
     </div>
   </aside>
 
@@ -166,7 +166,7 @@
       <div class="blueprint-toolbar">
         <div>
           <h2>2D Engineering Drawing — Architectural Floor Plan (38'-0" × 59'-10")</h2>
-          <p>Scale: 1/8" = 1'-0" • 9" Ext / 6" Int Walls • 18 RCC Columns • External Stairs (Future 2F)</p>
+          <p>Scale: 1/8" = 1'-0" • 9" Ext / 6" Int Walls • 18 RCC Columns</p>
         </div>
         <div class="blueprint-actions">
           <button id="bp-floor-gf" class="primary">Ground Floor</button>
@@ -186,7 +186,7 @@
       <div class="schedule-head">
         <div>
           <h2>Construction Cost Estimator</h2>
-          <p>Live estimate from 3D BOQ quantities (toggle Second Floor / Roof to update scope). Edit rates below.</p>
+          <p>Provisional quantities. Zero rates are unpriced. Civil allowances include waste. (toggle Second Floor / Roof to update scope). Edit rates below.</p>
         </div>
         <div style="display:flex;gap:6px;align-items:center;">
           <select id="cost-currency" aria-label="Currency">

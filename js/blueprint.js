@@ -1,9 +1,5 @@
-// 2D Engineering Drawing (Architectural CAD SVG Sheet)
-const PLOT_W = 38.0;
-const PLOT_D = 59.8333;
-const HOUSE_D = 47.8333;
-const EXT_T = 0.75;
-
+import {plot} from './building.js'
+const {width:PLOT_W,depth:PLOT_D,house:HOUSE_D}=plot
 // Coordinate transform: feet -> SVG px (left margin 110, top margin 75, scale 12 px/ft)
 const S = 12;
 const OX = 115;
@@ -22,36 +18,6 @@ function line(x0, y0, x1, y1, stroke = '#0f172a', sw = 1, dash = '') {
 
 function text(x, y, str, size = 10, color = '#0f172a', weight = '600', anchor = 'middle', extra = '') {
   return `<text x="${sx(x).toFixed(1)}" y="${sy(y).toFixed(1)}" font-family="Inter, -apple-system, sans-serif" font-size="${size}" font-weight="${weight}" fill="${color}" text-anchor="${anchor}" ${extra}>${str}</text>`;
-}
-
-function wallX(x0, x1, y0, y1, ops = []) {
-  if (!ops.length) return rect(x0, y0, x1, y1, '#1e293b');
-  const sOps = [...ops].sort((a, b) => a[0] - b[0]);
-  let cx = x0;
-  let out = '';
-  for (const [ox0, ox1] of sOps) {
-    const a = Math.max(cx, ox0);
-    const b = Math.min(x1, ox1);
-    if (a > cx) out += rect(cx, y0, a, y1, '#1e293b');
-    cx = Math.max(cx, b);
-  }
-  if (cx < x1) out += rect(cx, y0, x1, y1, '#1e293b');
-  return out;
-}
-
-function wallY(x0, x1, y0, y1, ops = []) {
-  if (!ops.length) return rect(x0, y0, x1, y1, '#1e293b');
-  const sOps = [...ops].sort((a, b) => a[0] - b[0]);
-  let cy = y0;
-  let out = '';
-  for (const [oy0, oy1] of sOps) {
-    const a = Math.max(cy, oy0);
-    const b = Math.min(y1, oy1);
-    if (a > cy) out += rect(x0, cy, x1, a, '#1e293b');
-    cy = Math.max(cy, b);
-  }
-  if (cy < y1) out += rect(x0, cy, x1, y1, '#1e293b');
-  return out;
 }
 
 function winX(x0, x1, y0, y1, tag) {
@@ -107,7 +73,7 @@ function dimChain(x0, y0, x1, y1, label, offsetDir = 'h') {
   return s;
 }
 
-export function renderBlueprintSVG({ floor = 'gf', showGrid = true, doorSchedule = [], windowSchedule = [] }) {
+export function renderBlueprintSVG({ world, openings, colCoords, labels, floor = 'gf', showGrid = true, doorSchedule = [], windowSchedule = [] }) {
   const isF2 = floor === '2f';
   const W = 1120;
   const H = 850;
@@ -126,7 +92,7 @@ export function renderBlueprintSVG({ floor = 'gf', showGrid = true, doorSchedule
   // Structural RCC Column Grid (18 columns)
   if (showGrid) {
     const gridX = [0.375, 14.0, 24.0, 37.625];
-    const gridY = [0.375, 12.0, 35.83, 47.455];
+    const gridY = [colCoords[0][1], 12.0, 35.83, 47.455];
     const xNames = ['A', 'B', 'C', 'D'];
     const yNames = ['1', '2', '3', '4'];
     gridX.forEach((gx, i) => {
@@ -141,180 +107,31 @@ export function renderBlueprintSVG({ floor = 'gf', showGrid = true, doorSchedule
     });
   }
 
-  // Simplified 2D CAD Furniture Outlines
-  if (!isF2) {
-    // Beds
-    svg += rect(1.0, 3.0, 7.2, 8.5, '#e2e8f0', '#64748b', 0.9);
-    svg += rect(30.8, 3.0, 37.0, 8.5, '#e2e8f0', '#64748b', 0.9);
-    svg += rect(1.0, 39.0, 7.2, 44.5, '#e2e8f0', '#64748b', 0.9);
-    svg += rect(30.8, 39.0, 37.0, 44.5, '#e2e8f0', '#64748b', 0.9);
-    // Living sofas & dining
-    svg += rect(10.5, 19.0, 15.0, 21.4, '#e2e8f0', '#64748b', 0.9);
-    svg += rect(14.5, 21.6, 17.0, 26.8, '#e2e8f0', '#64748b', 0.9);
-    svg += rect(11.6, 22.8, 13.6, 25.6, '#f1f5f9', '#64748b', 0.8);
-    svg += rect(19.8, 21.0, 23.2, 27.4, '#e2e8f0', '#64748b', 0.9);
-    // Kitchen counters
-    svg += rect(0.8, 12.4, 2.55, 21.0, '#cbd5e1', '#475569', 0.9);
-    svg += rect(2.55, 12.4, 6.2, 14.2, '#cbd5e1', '#475569', 0.9);
-    svg += rect(35.0, 19.4, 37.1, 28.0, '#cbd5e1', '#475569', 0.9);
-    svg += rect(28.5, 25.8, 35.0, 28.0, '#cbd5e1', '#475569', 0.9);
-    svg += rect(27.4, 19.4, 32.4, 21.6, '#cbd5e1', '#475569', 0.9);
-    // Study desk & Puja altar
-    svg += rect(27.0, 29.0, 35.0, 31.1, '#e2e8f0', '#64748b', 0.9);
-    svg += rect(1.0, 33.2, 4.9, 35.4, '#fef3c7', '#d97706', 0.9);
-  } else {
-    svg += rect(1.0, 3.0, 7.2, 8.5, '#e2e8f0', '#64748b', 0.9);
-    svg += rect(30.8, 3.0, 37.0, 8.5, '#e2e8f0', '#64748b', 0.9);
-    svg += rect(1.0, 39.0, 7.2, 44.5, '#e2e8f0', '#64748b', 0.9);
-    svg += rect(30.8, 39.0, 37.0, 44.5, '#e2e8f0', '#64748b', 0.9);
-    svg += rect(11.0, 20.0, 17.5, 22.4, '#e2e8f0', '#64748b', 0.9);
-    svg += rect(12.2, 23.6, 16.2, 26.2, '#f1f5f9', '#64748b', 0.8);
+  const level=Number(isF2)
+  for(const {info:i,box} of world.entries){
+    if(i.f!==level||!['Furniture','Masonry','Joinery'].includes(i.layer))continue
+    const {min:a,max:b}=box
+    if(a.y>(level?10.9:1)+4||i.kind==='Window'||i.kind==='Door'||i.kind==='Frame')continue
+    const solid=i.layer==='Masonry'
+    svg+=rect(a.x,a.z,b.x,b.z,solid?'#1e293b':'#e2e8f0',solid?'none':'#64748b',.65)
   }
-
-  // Exterior & Interior Walls
-  svg += wallX(0, PLOT_W, 0, EXT_T, [[4.5, 9.5], [15.5, 17.5], [20.5, 22.5], [28.5, 33.5]]);
-  svg += winX(4.5, 9.5, 0, EXT_T, 'W2');
-  svg += winX(15.5, 17.5, 0, EXT_T, 'V1');
-  svg += winX(20.5, 22.5, 0, EXT_T, 'V1');
-  svg += winX(28.5, 33.5, 0, EXT_T, 'W2');
-
-  if (!isF2) {
-    svg += wallY(0, EXT_T, EXT_T, HOUSE_D - EXT_T, [[3.75, 8.75], [14.5, 19.0], [39.0, 44.0]]);
-    svg += winY(0, EXT_T, 3.75, 8.75, 'W2');
-    svg += winY(0, EXT_T, 14.5, 19.0, 'W3');
-    svg += winY(0, EXT_T, 39.0, 44.0, 'W2');
-
-    svg += wallY(PLOT_W - EXT_T, PLOT_W, EXT_T, HOUSE_D - EXT_T, [[3.75, 8.75], [14.0, 16.5], [21.5, 25.5], [39.0, 44.0]]);
-    svg += winY(PLOT_W - EXT_T, PLOT_W, 3.75, 8.75, 'W2');
-    svg += winY(PLOT_W - EXT_T, PLOT_W, 14.0, 16.5, 'V2');
-    svg += winY(PLOT_W - EXT_T, PLOT_W, 21.5, 25.5, 'W4');
-    svg += winY(PLOT_W - EXT_T, PLOT_W, 39.0, 44.0, 'W2');
-
-    svg += wallX(0, PLOT_W, HOUSE_D - EXT_T, HOUSE_D, [[4.5, 10.0], [16.5, 21.5], [28.0, 33.5]]);
-    svg += winX(4.5, 10.0, HOUSE_D - EXT_T, HOUSE_D, 'W1');
-    svg += winX(28.0, 33.5, HOUSE_D - EXT_T, HOUSE_D, 'W1');
-  } else {
-    svg += wallY(0, EXT_T, EXT_T, HOUSE_D - EXT_T, [[3.75, 8.75], [17.5, 22.5], [39.0, 44.0]]);
-    svg += winY(0, EXT_T, 3.75, 8.75, 'W2');
-    svg += winY(0, EXT_T, 17.5, 22.5, 'W2');
-    svg += winY(0, EXT_T, 39.0, 44.0, 'W2');
-
-    svg += wallY(PLOT_W - EXT_T, PLOT_W, EXT_T, HOUSE_D - EXT_T, [[3.75, 8.75], [18.0, 24.0], [39.0, 44.0]]);
-    svg += winY(PLOT_W - EXT_T, PLOT_W, 3.75, 8.75, 'W2');
-    svg += winY(PLOT_W - EXT_T, PLOT_W, 18.0, 24.0, 'W1');
-    svg += winY(PLOT_W - EXT_T, PLOT_W, 39.0, 44.0, 'W2');
-
-    svg += wallX(0, 14.25, HOUSE_D - EXT_T, HOUSE_D, [[4.5, 10.0]]);
-    svg += winX(4.5, 10.0, HOUSE_D - EXT_T, HOUSE_D, 'W1');
-    svg += line(14.25, HOUSE_D - 0.35, 23.75, HOUSE_D - 0.35, '#0284c7', 2); // Balcony railing
-    svg += wallX(23.75, PLOT_W, HOUSE_D - EXT_T, HOUSE_D, [[28.0, 33.5]]);
-    svg += winX(28.0, 33.5, HOUSE_D - EXT_T, HOUSE_D, 'W1');
+  for(const o of openings.filter(o=>o.f===level)){
+    const {x,z,width,kind,axis}=o,r=width/2
+    const tag=[...doorSchedule,...windowSchedule].find(d=>d.id===o.id).tag
+    if(kind==='Window')svg+=axis==='X'?winX(x-r,x+r,z-.375,z+.375,tag):winY(x-.375,x+.375,z-r,z+r,tag)
+    else if(kind==='Arch')svg+=text(x+.65,z,tag,8,'#b45309')
+    else for(const {e,closed,swing} of world.motors.filter(a=>a.e.info.action===o.id)){
+      const [hx,,hz]=e.info.pos,len=width===5?r:width,angle=-closed-swing
+      svg+=doorArc(hx,hz,len,-closed,angle,hx+len*Math.cos(angle),hz+len*Math.sin(angle),tag,x,z+.8)
+    }
   }
-
-  // Interior walls (Back Row)
-  svg += wallY(13.75, 14.25, EXT_T, 8.33);
-  svg += wallY(18.75, 19.25, EXT_T, 11.75);
-  svg += wallY(23.75, 24.25, EXT_T, 8.33);
-  svg += wallX(14.25, 18.75, 7.83, 8.33, [[14.75, 17.08]]);
-  svg += wallX(19.25, 23.75, 7.83, 8.33, [[20.92, 23.25]]);
-  svg += wallX(EXT_T, PLOT_W - EXT_T, 11.75, 12.25, [[11.08, 13.75], [24.25, 26.92]]);
-
-  // Chimney Chase
-  svg += rect(0.75, 24.25, 2.45, 27.75, '#cbd5e1', '#1e293b', 1.2);
-
-  if (!isF2) {
-    svg += wallY(14.25, 14.75, 12.25, 14.0);
-    svg += wallY(23.25, 23.75, 12.25, 14.0);
-    // Kitchen 2 & Puja Room
-    svg += wallY(7.25, 7.75, 12.25, 21.75, [[18.58, 21.25]]);
-    svg += wallX(EXT_T, 7.25, 21.25, 21.75);
-    svg += wallX(EXT_T, 5.25, 30.08, 30.58);
-    svg += wallY(5.25, 5.75, 30.08, 35.58, [[31.0, 34.8]]);
-    // Common Toilet & Kitchen 1
-    svg += wallY(30.75, 31.25, 12.25, 19.25, [[12.6, 14.93]]);
-    svg += wallX(26.75, PLOT_W - EXT_T, 18.75, 19.25);
-    svg += wallY(26.75, 27.25, 19.25, 28.75, [[22.5, 27.5]]);
-    svg += wallX(27.25, PLOT_W - EXT_T, 28.25, 28.75);
-    // Front Row
-    svg += wallX(EXT_T, 19.25, 35.58, 36.08);
-    svg += wallY(13.75, 14.25, 35.58, HOUSE_D - EXT_T, [[36.3, 38.97]]);
-    svg += wallY(23.75, 24.25, 35.58, HOUSE_D - EXT_T);
-    svg += wallY(26.92, 27.42, 28.75, 36.08);
-    svg += wallX(24.25, 26.92, 35.58, 36.08, [[24.25, 26.92]]);
-
-    // Parking compound walls & open sliding gate
-    svg += wallY(0, 0.6, HOUSE_D, PLOT_D);
-    svg += wallY(PLOT_W - 0.6, PLOT_W, HOUSE_D, PLOT_D);
-    svg += wallX(0, 22.0, PLOT_D - 0.6, PLOT_D);
-    svg += wallX(PLOT_W - 0.6, PLOT_W, PLOT_D - 0.6, PLOT_D);
-    svg += rect(7.0, PLOT_D - 0.95, 22.0, PLOT_D - 0.65, '#334155');
-  } else {
-    svg += wallX(EXT_T, 13.75, 35.58, 36.08, [[11.0, 13.67]]);
-    svg += wallY(13.75, 14.25, 35.58, HOUSE_D - EXT_T);
-    svg += wallX(14.25, 23.75, 40.58, 41.08, [[17.5, 20.5]]);
-    svg += wallY(23.75, 24.25, 35.58, HOUSE_D - EXT_T);
-    svg += wallY(26.92, 27.42, 28.75, 36.08);
-    svg += wallX(24.25, 26.92, 35.58, 36.08, [[24.25, 26.92]]);
-  }
-
-  // Door Swings & Tags
-  svg += doorArc(11.08, 11.75, 2.67, Math.PI, Math.PI * 1.5, 8.41, 11.75, 'D2', 12.4, 11.2);
-  svg += doorArc(26.92, 11.75, 2.67, -Math.PI / 2, 0, 29.59, 11.75, 'D1', 25.6, 11.2);
-  svg += doorArc(14.75, 7.83, 2.33, -Math.PI / 2, 0, 14.75, 5.5, 'D3', 16.0, 9.4);
-  svg += doorArc(23.25, 7.83, 2.33, Math.PI, Math.PI * 1.5, 23.25, 5.5, 'D3', 22.0, 9.4);
-  if (!isF2) {
-    svg += doorArc(16.5, HOUSE_D - 0.1, 2.2, -Math.PI / 2, 0, 16.5, HOUSE_D - 2.3, 'MD', 19.0, HOUSE_D - 1.5);
-    svg += doorArc(21.5, HOUSE_D - 0.1, 2.2, Math.PI, Math.PI * 1.5, 21.5, HOUSE_D - 2.3, '', 19.0, HOUSE_D - 1.5);
-    svg += doorArc(31.25, 12.6, 2.33, 0, Math.PI / 2, 33.58, 12.6, 'D3', 30.0, 14.2);
-    svg += doorArc(7.25, 21.25, 2.67, Math.PI, Math.PI * 1.5, 4.58, 21.25, 'D2', 8.7, 20.3);
-    svg += doorArc(13.75, 36.3, 2.67, Math.PI / 2, Math.PI, 11.08, 36.3, 'D1', 15.0, 37.8);
-    svg += doorArc(24.25, 36.08, 2.67, 0, Math.PI / 2, 24.25, 38.75, 'D1', 25.6, 35.2);
-    svg += text(6.4, 33.1, 'DP', 8, '#b45309', '700');
-    svg += text(26.0, 25.2, 'DK', 8, '#b45309', '700');
-  } else {
-    svg += doorArc(17.5, 40.58, 2.8, -Math.PI / 2, 0, 17.5, 37.8, 'DB', 19.5, 40.1);
-  }
-
-  // RCC Column Squares
-  if (showGrid) {
-    const colCoords = [
-      [0.375, 0.375], [14.0, 0.375], [24.0, 0.375], [37.625, 0.375],
-      [0.375, 12.0], [14.0, 12.0], [24.0, 12.0], [37.625, 12.0],
-      [0.375, 21.5], [37.625, 28.5],
-      [0.375, 35.83], [14.0, 35.83], [24.0, 35.83], [37.625, 35.83],
-      [0.375, 47.455], [14.0, 47.455], [24.0, 47.455], [37.625, 47.455],
-    ];
+  if(showGrid){
     colCoords.forEach(([cx, cy]) => {
-      svg += rect(cx - 0.42, cy - 0.5, cx + 0.42, cy + 0.5, '#dc2626', '#7f1d1d', 0.8);
+      svg += rect(cx - 0.375, cy - 0.5, cx + 0.375, cy + 0.5, '#dc2626', '#7f1d1d', 0.8);
     });
   }
 
   // Room Labels & Dimensions
-  const labels = !isF2 ? [
-    ['BEDROOM 3', "13'-0\" × 11'-0\"", 7.2, 6.2],
-    ['ATT. TOILET 1', "4'-6\" × 7'-1\"", 16.5, 4.5],
-    ['ATT. TOILET 2', "4'-6\" × 7'-1\"", 21.5, 4.5],
-    ['BEDROOM 4', "13'-0\" × 11'-0\"", 30.8, 6.2],
-    ['KITCHEN 2', "6'-6\" × 9'-0\"", 4.0, 16.8],
-    ['PUJA', "4'-6\" × 5'-0\"", 3.0, 33.0],
-    ['COMMON TOILET', "6'-0\" × 6'-6\"", 34.2, 15.5],
-    ['KITCHEN 1', "10'-0\" × 9'-0\"", 32.2, 23.8],
-    ['LIVING / DINING HALL', "19'-0\" × 23'-4\"", 16.8, 24.2],
-    ['BEDROOM 1', "13'-0\" × 11'-0\"", 7.2, 41.5],
-    ['ENTRANCE FOYER', "9'-6\" × 11'-6\"", 19.0, 42.0],
-    ['STUDY NOOK', "10'-0\" × 7'-4\"", 32.2, 32.4],
-    ['BEDROOM 2', "13'-0\" × 11'-0\"", 30.8, 41.5],
-    ['PARKING BAY', "15'-0\" × 12'-0\"", 29.5, 50.8],
-  ] : [
-    ['BEDROOM 5 (2F)', "13'-0\" × 11'-0\"", 7.2, 6.2],
-    ['ATT. TOILET 1', "4'-6\" × 7'-1\"", 16.5, 4.5],
-    ['ATT. TOILET 2', "4'-6\" × 7'-1\"", 21.5, 4.5],
-    ['BEDROOM 6 (2F)', "13'-0\" × 11'-0\"", 30.8, 6.2],
-    ['UPPER LOUNGE (2F)', "36'-6\" × 23'-4\"", 19.0, 24.0],
-    ['BEDROOM 7 (2F)', "13'-0\" × 11'-0\"", 7.2, 41.5],
-    ['BALCONY (2F)', "9'-6\" × 6'-3\"", 19.0, 44.2],
-    ['STUDY / GUEST (2F)', "13'-0\" × 11'-6\"", 30.8, 41.5],
-  ];
   labels.forEach(([t, d, rx, ry]) => {
     svg += text(rx, ry - 0.3, t, 8.5, '#0f172a', '700');
     svg += text(rx, ry + 0.9, d, 7.5, '#475569', '500');
@@ -343,8 +160,8 @@ export function renderBlueprintSVG({ floor = 'gf', showGrid = true, doorSchedule
   ty += 8;
 
   const schedRows = [
-    ...doorSchedule.map((d) => ({ tag: d.tag, type: d.type, size: `${d.w} × ${d.h}`, loc: `0'-0" • ${d.loc}`, clr: '#b45309' })),
-    ...windowSchedule.map((w) => ({ tag: w.tag, type: w.type, size: `${w.w} × ${w.h}`, loc: `${w.sill} • ${w.loc}`, clr: '#0369a1' })),
+    ...doorSchedule.filter(d=>d.f===level).map((d) => ({ tag: d.tag, type: d.type, size: `${d.w} × ${d.h}`, loc: `0'-0" • ${d.loc}`, clr: '#b45309' })),
+    ...windowSchedule.filter(d=>d.f===level).map((w) => ({ tag: w.tag, type: w.type, size: `${w.w} × ${w.h}`, loc: `${w.sill} • ${w.loc}`, clr: '#0369a1' })),
   ];
   // Deduplicate by tag+size for clean engineering summary
   const seen = new Set();
@@ -361,7 +178,7 @@ export function renderBlueprintSVG({ floor = 'gf', showGrid = true, doorSchedule
     svg += `<text x="${px + 14}" y="${ty}" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="${r.clr}">${r.tag}</text>`;
     svg += `<text x="${px + 58}" y="${ty}" font-family="Inter, sans-serif" font-size="10" fill="#0f172a">${r.type}</text>`;
     svg += `<text x="${px + 205}" y="${ty}" font-family="Inter, sans-serif" font-size="10" font-weight="600" fill="#0f172a">${r.size}</text>`;
-    svg += `<text x="${px + 305}" y="${ty}" font-family="Inter, sans-serif" font-size="9.5" fill="#475569">${r.loc}</text>`;
+    svg += `<text x="${px + 305}" y="${ty}" font-family="Inter, sans-serif" font-size="9.5" fill="#475569">${r.loc.split(' · ').at(-1).split(' (')[0]}</text>`;
   });
 
   // General Architectural & External Stairs Notes
@@ -369,12 +186,12 @@ export function renderBlueprintSVG({ floor = 'gf', showGrid = true, doorSchedule
   svg += `<line x1="${px}" y1="${ny}" x2="${px + 455}" y2="${ny}" stroke="#0f172a" stroke-width="1"/>`;
   svg += `<text x="${px + 14}" y="${ny + 22}" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#0f172a">GENERAL ENGINEERING NOTES</text>`;
   const notes = [
-    '1. STAIRS: NO interior staircase or mumty. External stairs will be',
-    '   integrated outside later for 2F / attached-house access.',
+    '1. CONCEPT ONLY. Verify all site, service and structural details.',
+    '   Orientation is illustrative.',
     '2. WALLS: 9" (0.75 ft) Exterior Brick, 6" (0.50 ft) Interior Partition.',
     '3. LEVELS: Plinth +1\'-0" | GF Ceiling 9\'-0" | 2F Ceiling 9\'-0" | Slab 10.8".',
     '4. STRUCTURE: 18 RCC Columns (9" × 12") with M20 (1:1.5:3) frame.',
-    '5. ALL DIMENSIONS ARE IN FEET & INCHES. DO NOT SCALE DRAWING.',
+    '5. ALL DIMENSIONS ARE IN FEET &amp; INCHES. DO NOT SCALE DRAWING.',
   ];
   notes.forEach((n, i) => {
     svg += `<text x="${px + 14}" y="${ny + 44 + i * 18}" font-family="Inter, sans-serif" font-size="9.5" fill="${i < 2 ? '#b91c1c' : '#334155'}" font-weight="${i < 2 ? '700' : '500'}">${n}</text>`;
@@ -387,14 +204,14 @@ export function renderBlueprintSVG({ floor = 'gf', showGrid = true, doorSchedule
   svg += `<text x="${px + 14}" y="${tby + 44}" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#0284c7">${isF2 ? 'SECOND FLOOR PLAN (PROPOSED)' : 'GROUND FLOOR PLAN (MAIN)'}</text>`;
   svg += `<text x="${px + 14}" y="${tby + 66}" font-family="Inter, sans-serif" font-size="10" fill="#334155">Plot: 38\'-0" × 59\'-10" (2,274 sq.ft) • Built-up: 1,818 sq.ft/floor</text>`;
   svg += `<text x="${px + 14}" y="${tby + 84}" font-family="Inter, sans-serif" font-size="10" fill="#334155">Parking Yard: 456 sq.ft • Columns: 18 Nos (9" × 12")</text>`;
-  svg += `<text x="${px + 14}" y="${tby + 114}" font-family="Inter, sans-serif" font-size="9.5" font-weight="600" fill="#475569">DWG NO: ARCH-01-${isF2 ? '2F' : 'GF'}   |   SCALE: 1:100   |   UNITS: FT-IN</text>`;
+  svg += `<text x="${px + 14}" y="${tby + 114}" font-family="Inter, sans-serif" font-size="9.5" font-weight="600" fill="#475569">DWG NO: ARCH-01-${isF2 ? '2F' : 'GF'}   |   NTS   |   UNITS: FT-IN</text>`;
 
   // North Arrow
   const nx = px + 412;
   const ncy = tby + 58;
   svg += `<circle cx="${nx}" cy="${ncy}" r="22" fill="#fff" stroke="#0f172a" stroke-width="1.2"/>`;
   svg += `<polygon points="${nx},${ncy - 16} ${nx - 7},${ncy + 6} ${nx},${ncy + 1} ${nx + 7},${ncy + 6}" fill="#0f172a"/>`;
-  svg += `<text x="${nx}" y="${ncy + 18}" font-family="Inter, sans-serif" font-size="9" font-weight="800" fill="#0f172a" text-anchor="middle">N</text>`;
+  svg += `<text x="${nx}" y="${ncy + 18}" font-family="Inter, sans-serif" font-size="9" font-weight="800" fill="#0f172a" text-anchor="middle">N?</text>`;
 
   svg += '</svg>';
   return svg;
