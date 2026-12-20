@@ -215,12 +215,27 @@
       pointer-events: none;
     }
 
+    .boq-canvas-card {
+      background: rgba(38, 39, 43, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e4e4e7;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 10.5px;
+      line-height: 1.45;
+      min-width: 215px;
+      pointer-events: auto;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
+      font-variant-numeric: tabular-nums;
+    }
     .boq-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 4px 6px;
-      border-radius: 6px;
+      gap: 10px;
+      padding: 3px 5px;
+      border-radius: 5px;
       cursor: pointer;
       transition: background 0.12s;
     }
@@ -238,6 +253,42 @@
     body.ui-hidden .controls-panel,
     body.ui-hidden .hint-bar {
       display: none;
+    }
+
+    .floating-bar {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+    .floating-bar button {
+      border: none;
+      background: transparent;
+      padding: 5px 10px;
+      font-size: 11px;
+      border-radius: 7px;
+      white-space: nowrap;
+    }
+    .floating-bar button:hover { background: rgba(255, 255, 255, 0.08); }
+    .floating-bar button.active {
+      background: var(--active-bg);
+      color: var(--active-fg);
+    }
+    .floating-sep {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
+      margin: 0 2px;
     }
   </style>
 
@@ -339,15 +390,22 @@
       115.8 × 182.4 × 30.5 mm<br />
       Watertight manifold boxes — ready for Bambu Studio, PrusaSlicer &amp; Cura.
     </div>
-
-    <div class="dims-badge" id="material-estimate">
-      <strong>Exact BOQ (Click to Highlight 3D):</strong>
-      <div id="boq-list" style="margin-top:4px;"></div>
-    </div>
   </aside>
 
   <div class="hint-bar">
     Left-drag: Orbit • Right-drag: Pan • Scroll: Zoom • Press H: Hide/Show UI
+  </div>
+
+  <div class="floating-bar" id="floating-bar">
+    <button data-mode="realistic" class="active">Realistic</button>
+    <button data-mode="pla">PLA Print</button>
+    <button data-mode="xray">Material X-Ray</button>
+    <div class="floating-sep" id="xray-sep" style="display:none;"></div>
+    <button data-xray="brick" style="display:none;"><span class="boq-dot" style="background:#b94e38;"></span>Bricks</button>
+    <button data-xray="concrete" style="display:none;"><span class="boq-dot" style="background:#64748b;"></span>Concrete</button>
+    <button data-xray="steel" style="display:none;"><span class="boq-dot" style="background:#eab308;"></span>16 Cols</button>
+    <div class="floating-sep"></div>
+    <button id="float-labels-btn" class="active">Labels</button>
   </div>
 
   <script type="module">
@@ -1150,7 +1208,14 @@
     }
 
     let xrayHighlight = 'all';
-    const boqListEl = document.getElementById('boq-list');
+    const boqCardDiv = document.createElement('div');
+    boqCardDiv.className = 'boq-canvas-card';
+    boqCardDiv.innerHTML = '<strong>Material BOQ (Click to Highlight)</strong><div id="boq-list" style="margin-top:4px;"></div>';
+    const boqCardObj = new CSS2DObject(boqCardDiv);
+    boqCardObj.position.set(-13.5, 0.5, 42);
+    labelsGroup.add(boqCardObj);
+
+    const boqListEl = boqCardDiv.querySelector('#boq-list');
     function updateMaterialEstimate() {
       const b = computeExactBOQ();
       const rows = [
@@ -1219,8 +1284,50 @@
         furnitureGroup.visible = document.getElementById('toggle-furniture').checked;
         doorsGroup.visible = document.getElementById('toggle-doors').checked;
       }
+      syncFloatingBar();
       updateMaterialEstimate();
     }
+
+    const floatingBar = document.getElementById('floating-bar');
+    const xraySep = document.getElementById('xray-sep');
+    const floatLabelsBtn = document.getElementById('float-labels-btn');
+
+    function syncFloatingBar() {
+      const mode = viewModeSel.value;
+      floatingBar.querySelectorAll('[data-mode]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mode === mode);
+      });
+      const showXray = (mode === 'xray');
+      xraySep.style.display = showXray ? 'block' : 'none';
+      floatingBar.querySelectorAll('[data-xray]').forEach((btn) => {
+        btn.style.display = showXray ? 'inline-flex' : 'none';
+        btn.classList.toggle('active', xrayHighlight === btn.dataset.xray);
+      });
+      floatLabelsBtn.classList.toggle('active', labelsGroup.visible);
+    }
+
+    floatingBar.querySelectorAll('[data-mode]').forEach((btn) => {
+      btn.onclick = () => {
+        viewModeSel.value = btn.dataset.mode;
+        xrayHighlight = 'all';
+        applyViewMode();
+      };
+    });
+
+    floatingBar.querySelectorAll('[data-xray]').forEach((btn) => {
+      btn.onclick = () => {
+        const k = btn.dataset.xray;
+        xrayHighlight = (xrayHighlight === k) ? 'all' : k;
+        applyViewMode();
+      };
+    });
+
+    floatLabelsBtn.onclick = () => {
+      const next = !labelsGroup.visible;
+      labelsGroup.visible = next;
+      document.getElementById('toggle-labels').checked = next;
+      syncFloatingBar();
+    };
 
     viewModeSel.onchange = () => {
       xrayHighlight = 'all';
@@ -1244,6 +1351,7 @@
     };
     document.getElementById('toggle-labels').onchange = (e) => {
       labelsGroup.visible = e.target.checked;
+      syncFloatingBar();
     };
 
     updateMaterialEstimate();
