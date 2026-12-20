@@ -110,6 +110,7 @@
         <button id="export-obj">OBJ — Full Scene</button>
         <button id="btn-schedule">Door &amp; Window Schedule</button>
         <button id="btn-blueprint">2D Engineering Drawing</button>
+        <button id="btn-cost">Cost Estimator</button>
         <button id="export-boq-csv">CSV — BOQ &amp; Schedule</button>
       </div>
     </div>
@@ -144,6 +145,7 @@
     <button id="float-dims-btn" class="active">Dims</button>
     <button id="float-schedule-btn">Schedule</button>
     <button id="float-blueprint-btn">2D Drawing</button>
+    <button id="float-cost-btn">Cost Est.</button>
   </div>
 
   <div id="schedule-modal" class="schedule-modal" style="display:none;">
@@ -176,6 +178,26 @@
         </div>
       </div>
       <div id="blueprint-sheet" class="blueprint-sheet"></div>
+    </div>
+  </div>
+
+  <div id="cost-modal" class="schedule-modal" style="display:none;">
+    <div class="schedule-card">
+      <div class="schedule-head">
+        <div>
+          <h2>Construction Cost Estimator</h2>
+          <p>Live estimate from 3D BOQ quantities (toggle Second Floor / Roof to update scope). Edit rates below.</p>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <select id="cost-currency" aria-label="Currency">
+            <option value="INR">INR (₹)</option>
+            <option value="USD">USD ($)</option>
+          </select>
+          <button id="cost-export-csv">Export CSV</button>
+          <button id="close-cost-btn">Close</button>
+        </div>
+      </div>
+      <div id="cost-body" class="schedule-body"></div>
     </div>
   </div>
 

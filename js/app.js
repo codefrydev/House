@@ -1095,36 +1095,62 @@ function computeExactBOQ() {
 }
 
 let xrayHighlight = 'all';
-const boqCardDiv = document.createElement('div');
-boqCardDiv.className = 'boq-canvas-card';
-boqCardDiv.innerHTML = '<strong>Material BOQ (Click to Highlight)</strong><div id="boq-list" style="margin-top:4px;"></div>';
-const boqCardObj = new CSS2DObject(boqCardDiv);
-boqCardObj.position.set(-13.5, 0.5, 42);
-labelsGroup.add(boqCardObj);
 
-const boqListEl = boqCardDiv.querySelector('#boq-list');
 function updateMaterialEstimate() {
-  const b = computeExactBOQ();
-  const rows = [
-    { key: 'brick', color: '#b94e38', label: 'Bricks (9"/6")', val: `${b.bricksCount.toLocaleString()} pcs (${b.brickVol} ft³)` },
-    { key: 'concrete', color: '#64748b', label: 'Concrete (M20)', val: `${b.concreteCuFt.toLocaleString()} ft³ (${b.concreteM3} m³)` },
-    { key: 'steel', color: '#eab308', label: '18 RCC Cols / Steel', val: `${b.steelTons} Tons TMT` },
-    { key: 'all', color: '#94a3b8', label: 'Cement (50 kg)', val: `${b.cementBags} bags` },
-    { key: 'all', color: '#94a3b8', label: 'River Sand', val: `${b.sandCuFt.toLocaleString()} ft³` },
-    { key: 'all', color: '#94a3b8', label: 'Gravel (20 mm)', val: `${b.gravelCuFt.toLocaleString()} ft³` },
-  ];
-  boqListEl.innerHTML = `<div style="margin-bottom:4px;color:var(--text);">Built-up: ${b.builtUpSqFt.toLocaleString()} sq.ft (+456 Parking)</div>` +
-    rows.map((r) => `<div class="boq-row ${xrayHighlight === r.key && viewModeSel.value === 'xray' ? 'active' : ''}" data-key="${r.key}"><span><span class="boq-dot" style="background:${r.color};"></span>${r.label}</span><strong>${r.val}</strong></div>`).join('');
-
-  boqListEl.querySelectorAll('.boq-row').forEach((el) => {
-    el.onclick = () => {
-      const k = el.dataset.key;
-      xrayHighlight = (viewModeSel.value === 'xray' && xrayHighlight === k && k !== 'all') ? 'all' : k;
-      viewModeSel.value = 'xray';
-      applyViewMode();
-    };
-  });
+  if (typeof costModal !== 'undefined' && costModal && costModal.style.display === 'flex') {
+    renderCostModal();
+  }
 }
+
+let costCurrency = 'INR';
+const COST_RATES = {
+  INR: {
+    bricks: 9, cement: 400, steel: 68000, sand: 65, gravel: 48,
+    laborSqFt: 350, flooringSqFt: 120, doorsWinSqFt: 110, plumbingSqFt: 85, electricalSqFt: 75, paintingSqFt: 55,
+  },
+  USD: {
+    bricks: 0.15, cement: 8, steel: 850, sand: 1.8, gravel: 1.4,
+    laborSqFt: 18, flooringSqFt: 7, doorsWinSqFt: 6, plumbingSqFt: 5, electricalSqFt: 4.5, paintingSqFt: 3,
+  },
+};
+const customCostItems = [
+  { name: 'External Stairs (Future 2F)', cost: 0 },
+];
+
+function fmtMoney(val, cur = costCurrency) {
+  if (cur === 'INR') {
+    if (val >= 100000) return `₹${(val / 100000).toFixed(2)} L`;
+    return `₹${Math.round(val).toLocaleString('en-IN')}`;
+  }
+  return `$${Math.round(val).toLocaleString('en-US')}`;
+}
+
+function computeCostBreakdown() {
+  const b = computeExactBOQ();
+  const r = COST_RATES[costCurrency];
+  const totalArea = b.builtUpSqFt + 456; // built-up + parking slab
+  const items = [
+    { key: 'bricks', label: 'Bricks (9"/6" walls)', qty: b.bricksCount, unit: 'pcs', rate: r.bricks, cat: 'Material' },
+    { key: 'cement', label: 'Cement (50 kg bags)', qty: b.cementBags, unit: 'bags', rate: r.cement, cat: 'Material' },
+    { key: 'steel', label: 'TMT Steel (18 Cols + Slab)', qty: Number(b.steelTons), unit: 'tons', rate: r.steel, cat: 'Material' },
+    { key: 'sand', label: 'River Sand', qty: b.sandCuFt, unit: 'ft³', rate: r.sand, cat: 'Material' },
+    { key: 'gravel', label: 'Gravel (20 mm)', qty: b.gravelCuFt, unit: 'ft³', rate: r.gravel, cat: 'Material' },
+    { key: 'laborSqFt', label: 'Civil Labor & Masonry', qty: b.builtUpSqFt, unit: 'sq.ft', rate: r.laborSqFt, cat: 'Labor' },
+    { key: 'flooringSqFt', label: 'Flooring & Wall Tiles', qty: b.builtUpSqFt, unit: 'sq.ft', rate: r.flooringSqFt, cat: 'Finishing' },
+    { key: 'doorsWinSqFt', label: 'Doors & Windows', qty: b.builtUpSqFt, unit: 'sq.ft', rate: r.doorsWinSqFt, cat: 'Finishing' },
+    { key: 'plumbingSqFt', label: 'Plumbing & Sanitary', qty: b.builtUpSqFt, unit: 'sq.ft', rate: r.plumbingSqFt, cat: 'Finishing' },
+    { key: 'electricalSqFt', label: 'Electrical & Lighting', qty: b.builtUpSqFt, unit: 'sq.ft', rate: r.electricalSqFt, cat: 'Finishing' },
+    { key: 'paintingSqFt', label: 'Painting & Putty', qty: b.builtUpSqFt, unit: 'sq.ft', rate: r.paintingSqFt, cat: 'Finishing' },
+  ];
+  items.forEach((it) => { it.total = it.qty * it.rate; });
+  const matTotal = items.filter((i) => i.cat === 'Material').reduce((s, i) => s + i.total, 0);
+  const customTotal = customCostItems.reduce((s, c) => s + (Number(c.cost) || 0), 0);
+  const grandTotal = items.reduce((s, i) => s + i.total, 0) + customTotal;
+  const perSqFt = grandTotal / Math.max(1, b.builtUpSqFt);
+  return { b, totalArea, items, matTotal, customTotal, grandTotal, perSqFt };
+}
+
+// (BOQ quantities are displayed in the Cost Estimator modal and CSV export)
 
 const viewModeSel = document.getElementById('view-mode');
 function applyViewMode() {
@@ -1289,6 +1315,117 @@ document.getElementById('bp-print').onclick = () => window.print();
 document.getElementById('bp-download-svg').onclick = () => {
   const svgText = blueprintSheet.innerHTML;
   downloadBlob(new Blob([svgText], { type: 'image/svg+xml' }), `house_engineering_drawing_${bpFloor}.svg`);
+};
+
+// Construction Cost Estimator Modal
+const costModal = document.getElementById('cost-modal');
+const costBody = document.getElementById('cost-body');
+const costCurrencySel = document.getElementById('cost-currency');
+function updateCostTotalsInPlace() {
+  const c = computeCostBreakdown();
+  const matEl = costBody.querySelector('#cost-mat-total');
+  const sqEl = costBody.querySelector('#cost-per-sqft');
+  const grandEl = costBody.querySelector('#cost-grand-total');
+  if (matEl) matEl.textContent = fmtMoney(c.matTotal);
+  if (sqEl) sqEl.textContent = fmtMoney(c.perSqFt);
+  if (grandEl) grandEl.textContent = fmtMoney(c.grandTotal);
+  c.items.forEach((it) => {
+    const cell = costBody.querySelector(`[data-subtotal-key="${it.key}"]`);
+    if (cell) cell.textContent = fmtMoney(it.total);
+  });
+}
+
+function renderCostModal() {
+  const c = computeCostBreakdown();
+  const sym = costCurrency === 'INR' ? '₹' : '$';
+  const scope = `Ground Floor${floor2Group.visible ? ' + 2nd Floor' : ''}${roofGroup.visible ? ' + Roof' : ''}`;
+  costBody.innerHTML = `
+    <div style="font-size:11.5px;color:var(--muted);">Active Scope: <strong style="color:var(--text);">${scope}</strong> (${c.b.builtUpSqFt.toLocaleString()} sq.ft built-up)</div>
+    <div class="cost-summary-grid">
+      <div class="cost-stat"><span>Materials Subtotal</span><strong id="cost-mat-total">${fmtMoney(c.matTotal)}</strong></div>
+      <div class="cost-stat"><span>Rate / sq.ft</span><strong id="cost-per-sqft">${fmtMoney(c.perSqFt)}</strong></div>
+      <div class="cost-stat"><span>Estimated Grand Total</span><strong id="cost-grand-total">${fmtMoney(c.grandTotal)}</strong></div>
+    </div>
+    <table class="sched-table">
+      <thead><tr><th>Item</th><th>Quantity</th><th>Unit Rate (${sym})</th><th style="text-align:right;">Subtotal</th></tr></thead>
+      <tbody>
+        ${c.items.map((it) => `
+          <tr>
+            <td><strong>${it.label}</strong></td>
+            <td>${it.qty.toLocaleString()} ${it.unit}</td>
+            <td><input class="cost-input" type="number" step="any" min="0" data-rate-key="${it.key}" value="${it.rate}" /></td>
+            <td style="text-align:right;"><strong data-subtotal-key="${it.key}">${fmtMoney(it.total)}</strong></td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span class="section-title" style="margin:0;">Custom / Extra Items (Fixed Cost)</span>
+        <button id="add-custom-cost-btn">+ Add Item</button>
+      </div>
+      <table class="sched-table">
+        <tbody>
+          ${customCostItems.map((ci, idx) => `
+            <tr>
+              <td><input class="cost-input" style="width:100%;text-align:left;" type="text" data-custom-name="${idx}" value="${ci.name}" placeholder="Item name" /></td>
+              <td style="width:130px;text-align:right;">${sym} <input class="cost-input" type="number" step="any" min="0" data-custom-cost="${idx}" value="${ci.cost}" /></td>
+              <td style="width:40px;text-align:right;"><button data-del-custom="${idx}" style="padding:3px 7px;">×</button></td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+  costBody.querySelectorAll('.cost-input[data-rate-key]').forEach((inp) => {
+    inp.oninput = (e) => {
+      COST_RATES[costCurrency][inp.dataset.rateKey] = Math.max(0, Number(e.target.value) || 0);
+      updateCostTotalsInPlace();
+    };
+  });
+  costBody.querySelectorAll('[data-custom-name]').forEach((inp) => {
+    inp.oninput = (e) => { customCostItems[Number(inp.dataset.customName)].name = e.target.value; };
+  });
+  costBody.querySelectorAll('[data-custom-cost]').forEach((inp) => {
+    inp.oninput = (e) => {
+      customCostItems[Number(inp.dataset.customCost)].cost = Math.max(0, Number(e.target.value) || 0);
+      updateCostTotalsInPlace();
+    };
+  });
+  costBody.querySelectorAll('[data-del-custom]').forEach((btn) => {
+    btn.onclick = () => {
+      customCostItems.splice(Number(btn.dataset.delCustom), 1);
+      renderCostModal();
+      updateMaterialEstimate();
+    };
+  });
+  const addBtn = costBody.querySelector('#add-custom-cost-btn');
+  if (addBtn) {
+    addBtn.onclick = () => {
+      customCostItems.push({ name: 'Extra Item', cost: 0 });
+      renderCostModal();
+    };
+  }
+}
+function openCostModal() {
+  renderCostModal();
+  costModal.style.display = 'flex';
+}
+document.getElementById('btn-cost').onclick = openCostModal;
+document.getElementById('float-cost-btn').onclick = openCostModal;
+document.getElementById('close-cost-btn').onclick = () => { costModal.style.display = 'none'; };
+costModal.onclick = (e) => { if (e.target === costModal) costModal.style.display = 'none'; };
+costCurrencySel.onchange = (e) => {
+  costCurrency = e.target.value;
+  renderCostModal();
+  updateMaterialEstimate();
+};
+document.getElementById('cost-export-csv').onclick = () => {
+  const c = computeCostBreakdown();
+  const lines = [
+    `Item,Quantity,Unit,Unit Rate (${costCurrency}),Subtotal (${costCurrency})`,
+    ...c.items.map((it) => `${it.label},${it.qty},${it.unit},${it.rate},${it.total.toFixed(2)}`),
+    ...customCostItems.map((ci) => `${ci.name},1,lump sum,${ci.cost},${(Number(ci.cost) || 0).toFixed(2)}`),
+    `Grand Total,,,,${c.grandTotal.toFixed(2)}`,
+  ];
+  downloadBlob(new Blob([lines.join('\n')], { type: 'text/csv' }), 'house_cost_estimate.csv');
 };
 
 document.getElementById('export-boq-csv').onclick = () => {
