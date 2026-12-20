@@ -249,30 +249,31 @@ def build_structure(b: STLBuilder):
     # Wardrobe alcove nib wall in center hall (left half only, y = 12.25 .. 14.0)
     b.add_wall_y(14.25, 14.75, 12.25, 14.0)
 
-    # 4. Left Wing: Puja Room & Kitchen 2 (flush against each other)
-    # Puja Room (x = 0.75..7.25, y = 12.25..23.0)
-    b.add_wall_y(6.75, 7.25, 12.25, 23.0, [(16.0, 22.0, BASE_H, DOOR_H + 0.5)])
-    b.add_wall_x(EXT_T, 6.75, 22.5, 23.0)
+    # 4. Left Wing: Puja Room (4'-6" x 5'-0") & Kitchen 2 (6'-6" x 9'-0")
+    # Puja Room (x = 0.75..5.25, y = 12.25..17.25)
+    b.add_wall_y(5.25, 5.75, 12.25, 17.75, [(13.5, 17.25, BASE_H, DOOR_H + 0.5)])
+    b.add_wall_x(EXT_T, 5.25, 17.25, 17.75)
 
-    # Kitchen 2 (x = 0.75..7.25, y = 23.0..35.58) — shares bottom wall with Bedroom 1, door on right wall to hall
-    b.add_wall_y(6.75, 7.25, 23.0, 35.58, [(32.5, 35.0, BASE_H, DOOR_H)])
+    # Kitchen 2 (x = 0.75..7.25, y = 26.58..35.58) — 6'-6" x 9'-0", shares wall with Bed 1
+    b.add_wall_x(EXT_T, 7.75, 26.08, 26.58)
+    b.add_wall_y(7.25, 7.75, 26.58, 35.58, [(32.5, 35.0, BASE_H, DOOR_H)])
 
-    # 5. Right Wing: Common Toilet, Utility, Kitchen 1
-    # Common Toilet (x = 25.75..30.25, y = 12.25..18.75)
-    b.add_wall_y(25.25, 25.75, 12.25, 19.25, [(12.6, 15.1, BASE_H, DOOR_H)])
-    b.add_wall_y(30.25, 30.75, 12.25, 18.75)
-    b.add_wall_x(25.75, 30.75, 18.75, 19.25)
+    # 5. Right Wing: Common Toilet (4'-6" x 6'-6"), Utility (6'-0" x 6'-0"), Kitchen 1 (11'-0" x 9'-0")
+    # Common Toilet (x = 26.25..30.75, y = 12.25..18.75)
+    b.add_wall_y(25.75, 26.25, 12.25, 19.25, [(12.6, 15.1, BASE_H, DOOR_H)])
+    b.add_wall_y(30.75, 31.25, 12.25, 18.75)
+    b.add_wall_x(26.25, 31.25, 18.75, 19.25)
 
-    # Utility bottom wall (y = 18.25..18.75, x = 30.75..37.25)
-    b.add_wall_x(30.75, PLOT_W - EXT_T, 18.25, 18.75, [(31.25, 33.75, BASE_H, DOOR_H)])
+    # Utility bottom wall (y = 18.25..18.75, x = 31.25..37.25)
+    b.add_wall_x(31.25, PLOT_W - EXT_T, 18.25, 18.75, [(31.75, 34.25, BASE_H, DOOR_H)])
 
-    # Kitchen 1 (x = 25.75..37.25, y = 18.75..28.25)
-    b.add_wall_y(25.25, 25.75, 19.25, 28.25, [(22.5, 27.5, BASE_H, DOOR_H + 0.5)])
-    b.add_wall_x(25.25, PLOT_W - EXT_T, 27.75, 28.25)
+    # Kitchen 1 (x = 26.25..37.25, y = 19.25..28.25)
+    b.add_wall_y(25.75, 26.25, 19.25, 28.75, [(22.5, 27.5, BASE_H, DOOR_H + 0.5)])
+    b.add_wall_x(26.25, PLOT_W - EXT_T, 28.25, 28.75)
 
     # 6. Front Row: Bedroom 1, Staircase, Entrance Foyer, Bedroom 2
-    # Bedroom 1
-    b.add_wall_x(EXT_T, 14.25, 35.58, 36.08, [(11.0, 13.6, BASE_H, DOOR_H)])
+    # Bedroom 1 (13'-0" x 11'-0")
+    b.add_wall_x(EXT_T, 13.75, 35.58, 36.08, [(11.0, 13.6, BASE_H, DOOR_H)])
     b.add_wall_y(13.75, 14.25, 30.08, HOUSE_D - EXT_T)  # Staircase + Bed 1/Foyer divider
 
     # Staircase bottom wall (between stairs & entrance foyer)
@@ -294,10 +295,10 @@ def build_structure(b: STLBuilder):
         sz1 = BASE_H + 4.5 + (i + 1) * (4.5 / n_steps)
         b.add_box(14.25, sy0, BASE_H, 17.25, sy1, sz1)
 
-    # Bedroom 2 + Study Nook
+    # Bedroom 2 + Study Nook (Study Nook left wall flush with Kitchen 1 left wall at x=25.75..26.25)
     b.add_wall_y(23.75, 24.25, 35.58, HOUSE_D - EXT_T, [(36.5, 39.2, BASE_H, DOOR_H)])
-    b.add_wall_y(26.25, 26.75, 28.25, 36.08)
-    b.add_wall_x(24.25, 26.25, 35.58, 36.08)
+    b.add_wall_y(25.75, 26.25, 28.75, 36.08)
+    b.add_wall_x(24.25, 25.75, 35.58, 36.08)
 
     # 7. Front Parking Boundary Walls & Planters
     WALL_LOW_H = PATIO_H + 2.2
@@ -522,21 +523,21 @@ def build_furniture(b: STLBuilder):
     b.add_box(14.8, 12.3, BASE_H, 18.7, 13.8, BASE_H + 6.5)
 
     # Puja Room altar
-    b.add_box(1.2, 12.6, BASE_H, 6.2, 15.2, BASE_H + 3.5)
+    b.add_box(1.0, 12.6, BASE_H, 4.9, 14.8, BASE_H + 3.5)
 
     # Kitchen 2 (left) L-counter & fridge
-    b.add_box(0.8, 23.2, BASE_H, 2.55, 35.0, BASE_H + 2.8)
-    b.add_box(2.55, 23.2, BASE_H, 5.8, 25.0, BASE_H + 2.8)
+    b.add_box(0.8, 26.6, BASE_H, 2.55, 35.2, BASE_H + 2.8)
+    b.add_box(2.55, 26.6, BASE_H, 6.2, 28.4, BASE_H + 2.8)
 
     # Common Toilet & Utility
-    b.add_box(28.0, 15.8, BASE_H, 30.0, 17.5, BASE_H + 1.5)
-    b.add_box(26.0, 17.0, BASE_H, 27.6, 18.5, BASE_H + 2.7)
-    b.add_box(31.0, 12.4, BASE_H, 37.0, 14.4, BASE_H + 2.8)  # Utility counter
+    b.add_box(28.5, 15.8, BASE_H, 30.5, 17.5, BASE_H + 1.5)
+    b.add_box(26.5, 17.0, BASE_H, 28.1, 18.5, BASE_H + 2.7)
+    b.add_box(31.5, 12.4, BASE_H, 37.0, 14.4, BASE_H + 2.8)  # Utility counter
 
     # Kitchen 1 (right) U-counter
-    b.add_box(34.8, 19.0, BASE_H, 37.1, 27.6, BASE_H + 2.8)
-    b.add_box(28.0, 25.4, BASE_H, 34.8, 27.6, BASE_H + 2.8)
-    b.add_box(26.0, 19.0, BASE_H, 31.5, 21.2, BASE_H + 2.8)
+    b.add_box(35.0, 19.4, BASE_H, 37.1, 28.0, BASE_H + 2.8)
+    b.add_box(28.5, 25.8, BASE_H, 35.0, 28.0, BASE_H + 2.8)
+    b.add_box(26.5, 19.4, BASE_H, 31.8, 21.6, BASE_H + 2.8)
 
     # Living / Dining Hall
     # Sofa group (left side of hall)
@@ -559,7 +560,7 @@ def build_furniture(b: STLBuilder):
     # Bedroom 2 (front-right) + Study Nook
     add_bed(b, 30.8, 39.0, 37.0, 44.5, "right")
     b.add_box(24.5, 41.0, BASE_H, 26.5, 46.8, BASE_H + 6.5) # Wardrobe
-    b.add_box(27.0, 28.5, BASE_H, 35.0, 30.6, BASE_H + 2.5) # Study desk
+    b.add_box(27.0, 29.0, BASE_H, 35.0, 31.1, BASE_H + 2.5) # Study desk
 
 
 if __name__ == "__main__":

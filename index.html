@@ -276,7 +276,7 @@
       </label>
       <label class="toggle-row">
         <span>Room Labels</span>
-        <input type="checkbox" id="toggle-labels" />
+        <input type="checkbox" id="toggle-labels" checked />
       </label>
       <label class="toggle-row">
         <span>3D Print Preview (PLA)</span>
@@ -358,7 +358,7 @@
     scene.add(groundPlane);
 
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 1.0, 400);
-    camera.position.set(19, 54, 82);
+    camera.position.set(19, 88, 30.01);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -378,7 +378,8 @@
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.target.set(PLOT_W / 2, 3, PLOT_D / 2);
+    controls.target.set(PLOT_W / 2, 0, PLOT_D / 2);
+    controls.update();
 
     // Lighting
     const hemi = new THREE.HemisphereLight(0xfff8f0, 0x334155, 1.05);
@@ -501,7 +502,7 @@
     scene.add(floor2Group);
     scene.add(roofGroup);
     scene.add(mumtyGroup);
-    labelsGroup.visible = false;
+    labelsGroup.visible = true;
     scene.add(labelsGroup);
 
     const originalMaterials = new Map();
@@ -598,20 +599,22 @@
     addFloor(0.75, 0.75, 13.75, 11.75, matWoodFloor);   // Bed 3
     addFloor(24.25, 0.75, 37.25, 11.75, matWoodFloor);  // Bed 4
     addFloor(0.75, 36.08, 13.75, 47.08, matWoodFloor);  // Bed 1
-    addFloor(24.25, 35.58, 37.25, 47.08, matWoodFloor); // Bed 2
-    addFloor(26.75, 28.25, 37.25, 35.58, matWoodFloor); // Study Nook
+    addFloor(24.25, 36.08, 37.25, 47.08, matWoodFloor); // Bed 2 (13'-0" x 11'-0")
+    addFloor(26.25, 28.75, 37.25, 36.08, matWoodFloor); // Study Nook (11'-0" x 7'-4")
     addFloor(14.25, 0.75, 23.75, 7.83, matBathFloor);   // Att Toilets
-    addFloor(25.75, 12.25, 30.25, 18.75, matBathFloor); // Common Toilet
+    addFloor(26.25, 12.25, 30.75, 18.75, matBathFloor); // Common Toilet
 
     // Marble / Tile areas (split cleanly with zero overlap)
-    addFloor(7.25, 12.25, 25.25, 28.25, matMarble);     // Living / Dining Hall
-    addFloor(7.25, 28.25, 13.75, 35.58, matMarble);     // Hallway left
-    addFloor(14.25, 28.25, 23.75, 47.08, matMarble);    // Staircase & Entrance Foyer
-    addFloor(23.75, 28.25, 26.25, 35.58, matMarble);    // Hallway right
-    addFloor(0.75, 12.25, 6.75, 22.5, matMarble);      // Puja Room + prayer alcove
-    addFloor(0.75, 23.0, 6.75, 35.58, matMarble);       // Kitchen 2 (flush between Puja & Bed 1)
-    addFloor(25.75, 19.25, 37.25, 27.75, matMarble);    // Kitchen 1
-    addFloor(30.75, 12.25, 37.25, 18.25, matMarble);    // Utility
+    addFloor(5.75, 12.25, 25.75, 17.75, matMarble);     // Upper Living Hall (beside Puja)
+    addFloor(0.75, 17.75, 25.75, 26.08, matMarble);     // Prayer Alcove + Living/Dining Hall
+    addFloor(7.75, 26.08, 25.75, 30.08, matMarble);     // Lower Living/Dining Hall
+    addFloor(7.75, 30.08, 13.75, 35.58, matMarble);     // Hallway left
+    addFloor(14.25, 30.08, 23.75, 47.08, matMarble);    // Staircase & Entrance Foyer
+    addFloor(23.75, 30.08, 25.75, 35.58, matMarble);    // Hallway right
+    addFloor(0.75, 12.25, 5.25, 17.25, matMarble);      // Puja Room (4'-6" x 5'-0")
+    addFloor(0.75, 26.58, 7.25, 35.58, matMarble);      // Kitchen 2 (6'-6" x 9'-0")
+    addFloor(26.25, 19.25, 37.25, 28.25, matMarble);    // Kitchen 1 (11'-0" x 9'-0")
+    addFloor(31.25, 12.25, 37.25, 18.25, matMarble);    // Utility (6'-0" x 6'-0")
 
     // 2. Exterior Walls
     const backOps = [
@@ -658,9 +661,9 @@
     addBox(doorsGroup, 26.55, 9.4, BASE_H, 26.75, 11.75, DOOR_H, matWoodDark);   // Bed 4 D1
     addBox(doorsGroup, 14.75, 5.5, BASE_H, 14.95, 7.83, DOOR_H, matWoodDark);    // Att Toilet 1 D3
     addBox(doorsGroup, 23.05, 5.5, BASE_H, 23.25, 7.83, DOOR_H, matWoodDark);    // Att Toilet 2 D3
-    addBox(doorsGroup, 25.75, 12.6, BASE_H, 28.1, 12.8, DOOR_H, matWoodDark);    // Common Toilet D3
-    addBox(doorsGroup, 31.25, 15.9, BASE_H, 31.45, 18.25, DOOR_H, matWoodDark);  // Utility D3
-    addBox(doorsGroup, 4.4, 32.5, BASE_H, 6.75, 32.7, DOOR_H, matWoodDark);       // Kitchen 2 D2 (on right wall, opening inward)
+    addBox(doorsGroup, 26.25, 12.6, BASE_H, 28.6, 12.8, DOOR_H, matWoodDark);    // Common Toilet D3
+    addBox(doorsGroup, 31.75, 15.9, BASE_H, 31.95, 18.25, DOOR_H, matWoodDark);  // Utility D3
+    addBox(doorsGroup, 4.9, 32.5, BASE_H, 7.25, 32.7, DOOR_H, matWoodDark);       // Kitchen 2 D2 (on right wall, opening inward)
     addBox(doorsGroup, 11.0, 36.08, BASE_H, 11.2, 38.5, DOOR_H, matWoodDark);    // Bed 1 D1
     addBox(doorsGroup, 24.25, 36.5, BASE_H, 26.8, 36.7, DOOR_H, matWoodDark);    // Bed 2 D1
 
@@ -679,21 +682,22 @@
     ]);
     addWallY(14.25, 14.75, 12.25, 14.0, matIntWall);
 
-    // Puja & Kitchen 2 (flush against each other, no empty gap)
+    // Puja & Kitchen 2 (exact 4'-6" x 5'-0" Puja + open prayer alcove + 6'-6" x 9'-0" Kitchen 2)
     addWallyPuja();
     function addWallyPuja() {
-      addWallY(6.75, 7.25, 12.25, 23.0, matIntWall, [[16.0, 22.0, BASE_H, DOOR_H + 0.5]]);
-      addWallX(EXT_T, 6.75, 22.5, 23.0, matIntWall);
-      addWallY(6.75, 7.25, 23.0, 35.58, matIntWall, [[32.5, 35.0, BASE_H, DOOR_H]]);
+      addWallY(5.25, 5.75, 12.25, 17.75, matIntWall, [[13.5, 17.25, BASE_H, DOOR_H + 0.5]]);
+      addWallX(EXT_T, 5.25, 17.25, 17.75, matIntWall);
+      addWallX(EXT_T, 7.75, 26.08, 26.58, matIntWall);
+      addWallY(7.25, 7.75, 26.58, 35.58, matIntWall, [[32.5, 35.0, BASE_H, DOOR_H]]);
     }
 
-    // Right Wing
-    addWallY(25.25, 25.75, 12.25, 19.25, matIntWall, [[12.6, 15.1, BASE_H, DOOR_H]]);
-    addWallY(30.25, 30.75, 12.25, 18.75, matIntWall);
-    addWallX(25.75, 30.75, 18.75, 19.25, matIntWall);
-    addWallX(30.75, PLOT_W - EXT_T, 18.25, 18.75, matIntWall, [[31.25, 33.75, BASE_H, DOOR_H]]);
-    addWallY(25.25, 25.75, 19.25, 28.25, matIntWall, [[22.5, 27.5, BASE_H, DOOR_H + 0.5]]);
-    addWallX(25.75, PLOT_W - EXT_T, 27.75, 28.25, matIntWall);
+    // Right Wing (Common Toilet 4'-6" x 6'-6", Utility 6'-0" x 6'-0", Kitchen 1 11'-0" x 9'-0")
+    addWallY(25.75, 26.25, 12.25, 19.25, matIntWall, [[12.6, 15.1, BASE_H, DOOR_H]]);
+    addWallY(30.75, 31.25, 12.25, 18.75, matIntWall);
+    addWallX(26.25, 31.25, 18.75, 19.25, matIntWall);
+    addWallX(31.25, PLOT_W - EXT_T, 18.25, 18.75, matIntWall, [[31.75, 34.25, BASE_H, DOOR_H]]);
+    addWallY(25.75, 26.25, 19.25, 28.75, matIntWall, [[22.5, 27.5, BASE_H, DOOR_H + 0.5]]);
+    addWallX(26.25, PLOT_W - EXT_T, 28.25, 28.75, matIntWall);
 
     // Front Row
     addWallX(EXT_T, 13.75, 35.58, 36.08, matIntWall, [[11.0, 13.6, BASE_H, DOOR_H]]);
@@ -716,10 +720,10 @@
       addBox(structureGroup, 14.25, sy0, BASE_H, 17.25, sy1, sz1, matWoodMed);
     }
 
-    // Bedroom 2 + Study Nook
+    // Bedroom 2 + Study Nook (Study Nook left wall flush with Kitchen 1 left wall at x=25.75..26.25)
     addWallY(23.75, 24.25, 35.58, HOUSE_D - EXT_T, matIntWall, [[36.5, 39.2, BASE_H, DOOR_H]]);
-    addWallY(26.25, 26.75, 28.25, 36.08, matIntWall);
-    addWallX(24.25, 26.25, 35.58, 36.08, matIntWall);
+    addWallY(25.75, 26.25, 28.75, 36.08, matIntWall);
+    addWallX(24.25, 25.75, 35.58, 36.08, matIntWall);
 
     // Front Boundary Walls & Planters
     const WALL_LOW_H = PATIO_H + 2.2;
@@ -762,27 +766,27 @@
 
     addBed(30.8, 39.0, 37.0, 44.5, 'right', matBedRed);
     addBox(furnitureGroup, 24.5, 41.0, BASE_H, 26.5, 46.8, BASE_H + 6.5, matWoodDark);
-    addBox(furnitureGroup, 27.0, 28.5, BASE_H, 35.0, 30.6, BASE_H + 2.5, matWoodMed);
+    addBox(furnitureGroup, 27.0, 29.0, BASE_H, 35.0, 31.1, BASE_H + 2.5, matWoodMed);
 
     // Toilets & Sinks
     addBox(furnitureGroup, 16.8, 4.2, BASE_H, 18.6, 5.8, BASE_H + 1.5, matWhite);
     addBox(furnitureGroup, 16.8, 6.2, BASE_H, 18.6, 7.5, BASE_H + 2.7, matWhite);
     addBox(furnitureGroup, 19.4, 4.2, BASE_H, 21.2, 5.8, BASE_H + 1.5, matWhite);
     addBox(furnitureGroup, 19.4, 6.2, BASE_H, 21.2, 7.5, BASE_H + 2.7, matWhite);
-    addBox(furnitureGroup, 28.0, 15.8, BASE_H, 30.0, 17.5, BASE_H + 1.5, matWhite);
-    addBox(furnitureGroup, 26.0, 17.0, BASE_H, 27.6, 18.5, BASE_H + 2.7, matWhite);
+    addBox(furnitureGroup, 28.5, 15.8, BASE_H, 30.5, 17.5, BASE_H + 1.5, matWhite);
+    addBox(furnitureGroup, 26.5, 17.0, BASE_H, 28.1, 18.5, BASE_H + 2.7, matWhite);
 
     // Center Hall Wardrobe (left half only) & Puja Altar
     addBox(furnitureGroup, 14.8, 12.3, BASE_H, 18.7, 13.8, BASE_H + 6.5, matWoodDark);
-    addBox(furnitureGroup, 1.2, 12.6, BASE_H, 6.2, 15.2, BASE_H + 3.5, matGold);
+    addBox(furnitureGroup, 1.0, 12.6, BASE_H, 4.9, 14.8, BASE_H + 3.5, matGold);
 
     // Kitchens & Utility
-    addBox(furnitureGroup, 0.8, 23.2, BASE_H, 2.55, 35.0, BASE_H + 2.8, matCounter);
-    addBox(furnitureGroup, 2.55, 23.2, BASE_H, 5.8, 25.0, BASE_H + 2.8, matCounter);
-    addBox(furnitureGroup, 31.0, 12.4, BASE_H, 37.0, 14.4, BASE_H + 2.8, matCounter);
-    addBox(furnitureGroup, 34.8, 19.0, BASE_H, 37.1, 27.6, BASE_H + 2.8, matCounter);
-    addBox(furnitureGroup, 28.0, 25.4, BASE_H, 34.8, 27.6, BASE_H + 2.8, matCounter);
-    addBox(furnitureGroup, 26.0, 19.0, BASE_H, 31.5, 21.2, BASE_H + 2.8, matCounter);
+    addBox(furnitureGroup, 0.8, 26.6, BASE_H, 2.55, 35.2, BASE_H + 2.8, matCounter);
+    addBox(furnitureGroup, 2.55, 26.6, BASE_H, 6.2, 28.4, BASE_H + 2.8, matCounter);
+    addBox(furnitureGroup, 31.5, 12.4, BASE_H, 37.0, 14.4, BASE_H + 2.8, matCounter);
+    addBox(furnitureGroup, 35.0, 19.4, BASE_H, 37.1, 28.0, BASE_H + 2.8, matCounter);
+    addBox(furnitureGroup, 28.5, 25.8, BASE_H, 35.0, 28.0, BASE_H + 2.8, matCounter);
+    addBox(furnitureGroup, 26.5, 19.4, BASE_H, 31.8, 21.6, BASE_H + 2.8, matCounter);
 
     // Living / Dining
     addBox(furnitureGroup, 10.5, 19.0, BASE_H, 15.0, 21.4, BASE_H + 2.3, matSofa);
@@ -959,15 +963,16 @@
       ['ATT. TOILET', '4\'-6" × 7\'-1"', 16.5, 4.5],
       ['ATT. TOILET', '4\'-6" × 7\'-1"', 21.5, 4.5],
       ['BEDROOM 4', '13\'-0" × 11\'-0"', 30.8, 6.2],
-      ['PUJA ROOM', '4\'-6" × 5\'-0"', 4.0, 17.5],
-      ['COMMON TOILET', '4\'-6" × 6\'-6"', 28.0, 15.5],
-      ['UTILITY', '5\'-0" × 6\'-0"', 34.0, 15.5],
-      ['KITCHEN 2', '6\'-6" × 9\'-0"', 3.8, 29.5],
-      ['KITCHEN 1', '11\'-0" × 9\'-0"', 31.5, 23.2],
-      ['LIVING / DINING HALL', '22\'-0" × 18\'-0"', 17.5, 24.2],
-      ['STAIRCASE', '6\'-0" × 11\'-0"', 17.2, 35.5],
+      ['PUJA ROOM', '4\'-6" × 5\'-0"', 3.0, 14.8],
+      ['COMMON TOILET', '4\'-6" × 6\'-6"', 28.5, 15.5],
+      ['UTILITY', '6\'-0" × 6\'-0"', 34.2, 15.2],
+      ['KITCHEN 2', '6\'-6" × 9\'-0"', 4.0, 31.0],
+      ['KITCHEN 1', '11\'-0" × 9\'-0"', 31.8, 23.8],
+      ['LIVING / DINING HALL', '18\'-0" × 17\'-10"', 16.8, 24.2],
+      ['STAIRCASE', '6\'-0" × 10\'-6"', 17.2, 35.5],
       ['BEDROOM 1', '13\'-0" × 11\'-0"', 7.2, 41.5],
-      ['ENTRANCE FOYER', '10\'-0" × 6\'-0"', 19.0, 44.0],
+      ['ENTRANCE FOYER', '9\'-6" × 6\'-0"', 19.0, 44.0],
+      ['STUDY NOOK', '11\'-0" × 7\'-4"', 31.7, 32.4],
       ['BEDROOM 2', '13\'-0" × 11\'-0"', 30.8, 41.5],
       ['PARKING', '15\'-0" × 12\'-0"', 29.0, 54.0],
     ];
@@ -980,6 +985,40 @@
       obj.position.set(rx, WALL_H + 0.8, ry);
       labelsGroup.add(obj);
     });
+
+    // Overall Map Dimension Lines (38'-0" x 59'-10", House 47'-10", Parking 12'-0")
+    const dimLineMat = new THREE.LineBasicMaterial({ color: 0xa1a1aa, transparent: true, opacity: 0.75 });
+    function addDimLine(x0, y0, x1, y1, text, tx, ty) {
+      const yPos = 0.2;
+      const pts = [new THREE.Vector3(x0, yPos, y0), new THREE.Vector3(x1, yPos, y1)];
+      const tick = 0.7;
+      const isHoriz = Math.abs(y1 - y0) < 0.01;
+      if (isHoriz) {
+        pts.push(
+          new THREE.Vector3(x0, yPos, y0 - tick), new THREE.Vector3(x0, yPos, y0 + tick),
+          new THREE.Vector3(x1, yPos, y1 - tick), new THREE.Vector3(x1, yPos, y1 + tick)
+        );
+      } else {
+        pts.push(
+          new THREE.Vector3(x0 - tick, yPos, y0), new THREE.Vector3(x0 + tick, yPos, y0),
+          new THREE.Vector3(x1 - tick, yPos, y1), new THREE.Vector3(x1 + tick, yPos, y1)
+        );
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      labelsGroup.add(new THREE.LineSegments(geo, dimLineMat));
+
+      const div = document.createElement('div');
+      div.className = 'room-label';
+      div.textContent = text;
+      const obj = new CSS2DObject(div);
+      obj.position.set(tx, yPos + 0.3, ty);
+      labelsGroup.add(obj);
+    }
+
+    addDimLine(0, -2.2, PLOT_W, -2.2, '38\'-0"', PLOT_W / 2, -2.2);
+    addDimLine(-2.2, 0, -2.2, PLOT_D, '59\'-10"', -2.2, PLOT_D / 2);
+    addDimLine(PLOT_W + 2.2, 0, PLOT_W + 2.2, HOUSE_D, '47\'-10"', PLOT_W + 2.2, HOUSE_D / 2);
+    addDimLine(PLOT_W + 2.2, HOUSE_D, PLOT_W + 2.2, PLOT_D, '12\'-0"', PLOT_W + 2.2, (HOUSE_D + PLOT_D) / 2);
 
     // UI Bindings
     const toggleUiBtn = document.getElementById('toggle-ui-btn');
