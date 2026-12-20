@@ -1,3 +1,4 @@
+import { schedules } from './coordination.js';
 import { effects } from './effects.js';
 import { finish } from './finishes.js';
 import * as T from 'three';
@@ -193,7 +194,7 @@ export function studio(c) {
     .filter((d) => ['Shower', 'Basin', 'Sink', 'Garden tap'].includes(d.kind))
     .map((d) => {
       const shower = d.kind === 'Shower';
-      const h = shower ? 6.53 : d.kind === 'Basin' ? 0.91 : 0.78;
+      const h = shower ? 6.53 : d.kind === 'Basin' ? 0.91 : d.kind === 'Sink' ? 1.31 : 0.78;
       const m = new T.Group();
       const jets = shower ? 18 : 1;
       const water = material(0xade3ef, {
@@ -212,7 +213,7 @@ export function studio(c) {
         m.add(jet);
       }
       m.position.set(...d.pos);
-      m.position.y += shower ? -0.055 : 0.77;
+      m.position.y += shower ? -0.055 : d.kind === 'Sink' ? 0.72 : 0.77;
       scene.add(m);
       return { d, m };
     });
@@ -234,8 +235,8 @@ export function studio(c) {
   function refresh() {
     const stage = ui.stage,
       building = tab === 1,
-      engineering = tab === 2;
-    const exposed = engineering || building || transparent;
+      engineering = tab === 2 && !state.walking;
+    const exposed = engineering || (building && (!state.walking || stage < 13)) || transparent;
     const layers = new Set(layerChecks.filter((el) => el.checked).map((el) => el.dataset.layer));
     board.visible = line.visible = building && stage < 6;
     columnsGroup.visible = exposed || $('view-mode').value === 'xray';
@@ -374,6 +375,11 @@ export function studio(c) {
   function visit(third) {
     const r = rooms[+$('destination').value];
     const bath = r.name.includes('bath');
+    if (r.name.startsWith('Kitchen')) {
+      enter(r.f, ...r.spawn, r.name === 'Kitchen 2' ? 1.32 : -1.49, third);
+      state.pitch = -0.46;
+      return;
+    }
     enter(r.f, ...r.spawn, bath ? (r.name === 'East bath' ? 2.17 : -2.17) : 0, third);
     if (bath) state.pitch = -0.47;
   }
@@ -467,7 +473,13 @@ export function studio(c) {
   };
   $('issue').onchange = () => {
     const i = issues[+$('issue').value];
-    $('finding').textContent = i.priority + ' · ' + i.evidence + ' — ' + i.next;
+    $('finding').textContent =
+      i.priority +
+      ' · ' +
+      i.evidence +
+      ' — ' +
+      i.next +
+      (i.requestedInputs ? ' · Needed from owner — ' + i.requestedInputs : '');
   };
   $('issue').onchange();
   on('focus', () => {
@@ -495,7 +507,12 @@ export function studio(c) {
       const type = el.dataset.file;
       try {
         if (type.includes('CSV')) {
+          const { pads, edges, circuits, falls } = schedules(records(c, w, issues, sim, site));
           const list = {
+            'Pads CSV': pads,
+            'Edges CSV': edges,
+            'Circuits CSV': circuits,
+            'Falls CSV': falls,
             'Review CSV': issues,
             'Devices CSV': services.devices,
             'Rooms CSV': checklist(c, w),
@@ -988,7 +1005,7 @@ export function studio(c) {
       !transparent &&
       !isolated &&
       $('view-mode').value === 'realistic' &&
-      tab !== 2;
+      (state.walking || tab !== 2);
     finishFrame(sun, realistic);
     scene.background.copy(night).lerp(sky, sun);
     hemi.intensity = 0.085 + sun * (state.walking ? 0.68 : 1.34);
@@ -1041,6 +1058,7 @@ export function studio(c) {
       const d = e.device;
       e.mat.emissive.setHex(d.kind === 'Hob' ? 0xff4300 : 0x43abba);
       e.mat.emissiveIntensity = active(sim, d) ? 0.75 : 0;
+      if (e.indicator) e.indicator.emissiveIntensity = active(sim, d) ? 2 : 0;
     }
     for (const e of options) if (e.device?.kind === 'Fan' && active(sim, e.device)) e.m.rotation.y += dt * 6;
   }

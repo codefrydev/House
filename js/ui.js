@@ -1,3 +1,4 @@
+import { inputs } from './coordination.js';
 import { rooms, stages, scenarios, palette } from './building.js';
 export const $ = (id) => document.getElementById(id);
 export const options = (list) =>
@@ -72,9 +73,9 @@ export function mount(w, issues) {
  <select id="sheet">${options(['Frame', 'Water', 'Electrical', 'Ceiling', 'Elevation', 'Section'])}</select>
  <select id="sheetFloor">${options(['Ground', 'Upper', 'Roof'])}</select>
  <button id="svg">Download SVG</button>
- <div class="pair">${['GLB', 'OBJ', 'Services STL', 'Model JSON', 'Review CSV', 'Rooms CSV', 'Devices CSV', 'Quantities CSV'].map((v) => '<button data-file="' + v + '">' + v + '</button>').join('')}</div>
+ <div class="pair">${['GLB', 'OBJ', 'Services STL', 'Model JSON', 'Review CSV', 'Pads CSV', 'Edges CSV', 'Circuits CSV', 'Falls CSV', 'Rooms CSV', 'Devices CSV', 'Quantities CSV'].map((v) => '<button data-file="' + v + '">' + v + '</button>').join('')}</div>
  </details>
- <details><summary>Provisional site inputs</summary>${['Location', 'Bearing', 'Soil', 'Neighbours', 'Utilities'].map((v) => '<label>' + v + '<input data-site="' + v + '" placeholder="Pending"></label>').join('')}</details>
+ <details><summary>Provisional site inputs</summary>${inputs.map(([v, label]) => '<label>' + label + '<input data-site="' + v + '" placeholder="Pending"></label>').join('')}</details>
  <p>Concept only · verify structure, services, clearances and site conditions before construction.</p>
  </section>
  <section id="tab3"><label>Scenario<select id="scenario">${options(scenarios)}</select></label>

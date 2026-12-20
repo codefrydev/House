@@ -1,3 +1,4 @@
+import { contactBake, localSurface } from './surfaces.js';
 import * as T from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -17,6 +18,10 @@ function unwrap(m, period) {
 }
 export function finish(c, w) {
   const detailSets = [];
+  const shadeContact = contactBake(w.entries),
+    steel = localSurface('Brushed stainless', 0.29, 0.55),
+    stone = localSurface('Honed granite', 0.37),
+    tile = localSurface('Glazed sage', 0.27);
   const loader = new T.TextureLoader(),
     pending = [],
     sets = new Map(),
@@ -65,6 +70,8 @@ export function finish(c, w) {
   const oak = surface('white_oak_veneer'),
     walnut = surface('wood_table_001'),
     plaster = surface('white_plaster_02', 0xe8e8e9, 0.96, 0.32);
+  plaster.map = localSurface('Limewash', 0.95).map;
+  plaster.normalScale.setScalar(0.12);
   const brass = new T.MeshStandardMaterial({ color: 0xdbac63, metalness: 0.78, roughness: 0.32 });
   const china = new T.MeshStandardMaterial({ color: 0xfff6dc, roughness: 0.19 });
   const dark = new T.MeshStandardMaterial({ color: 0x1a2526, roughness: 0.47, metalness: 0.3 });
@@ -105,23 +112,39 @@ export function finish(c, w) {
     const [a, b, d] = i.size,
       [x, y, z] = i.pos,
       k = i.kind;
-    if (e.route || ['Structure', 'Rebar'].includes(i.layer)) continue;
+    if (e.device?.style || e.route || ['Structure', 'Rebar'].includes(i.layer)) continue;
     const base = mat,
       originalGeometry = m.geometry,
       count = m.children.length;
     function use(material, period = 5) {
+      material = shadeContact(e, material);
+      if (material.vertexColors) e.printGeometry = originalGeometry;
       m.material = e.mat = material;
       if (c.originalMaterials.has(m)) c.originalMaterials.set(m, material);
       i.finish = material.name;
-      if (material.normalMap) unwrap(m, period);
+      if (material.map || material.normalMap) unwrap(m, period);
     }
-    if (mat === c.matExtWall) use(surface('white_plaster_02', 0xb9afa0, 0.94, 0.42), 8);
+    if (
+      [
+        'Sink',
+        'Hood',
+        'Hood riser',
+        'Fridge',
+        'Gooseneck tap',
+        'Mixer base',
+        'Mixer lever',
+        'Aerator',
+        'Drain cap',
+      ].includes(k)
+    )
+      use(steel, 2);
+    else if (k === 'Backsplash' || k === 'Shower tile') use(tile, 4);
+    else if (mat === c.matExtWall) use(surface('white_plaster_02', 0xb9afa0, 0.94, 0.42), 8);
     else if (mat === c.matWoodFloor) use(surface('wood_floor'), 8);
     else if (k === 'Terrace tiles') use(surface('concrete_pavement_02'), 9);
     else if (mat === c.matMarble) use(surface('marble_01', 0xecf5ff, 0.56, 0.23), 9);
     else if (mat === c.matPaver) use(surface('blue_floor_tiles_01'), 7);
-    else if (mat === c.matBathFloor || k === 'Backsplash' || k === 'Shower tile')
-      use(surface('marble_01', 0xc7e5ed, 0.42, 0.19), 5.4);
+    else if (mat === c.matBathFloor) use(surface('marble_01', 0xc7e5ed, 0.42, 0.19), 5.4);
     else if (k === 'Vanity') use(oak, 3);
     else if (
       mat === c.matIntWall ||
@@ -147,7 +170,7 @@ export function finish(c, w) {
     else if (k === 'Cushion') use(surface('wool_boucle', 0xddaa75, 0.94, 0.55), 2);
     else if (['Bed', 'Pillow', 'Backrest', 'Sofa', 'Curtain'].includes(k) || (k === 'Fitting' && b === 0.25))
       use(cloth(mat.color.getHex()), 1.4);
-    else if (k === 'Cabinet') use(surface('marble_01', 0x535f60, 0.5, 0.17));
+    else if (k === 'Cabinet') use(stone, 3);
     else if (k === 'Fitting' && mat === c.matWoodDark) use(walnut);
     else if (k === 'Fitting' && mat === c.matWoodMed) use(oak);
     if (k === 'Door') {
@@ -250,6 +273,14 @@ export function finish(c, w) {
           side ? 2.22 : 0.04,
         );
     }
+    if (k === 'Hood') {
+      const led = dark.clone();
+      led.emissive.setHex(0x7affd0);
+      led.emissiveIntensity = 0;
+      const face = x < 19 ? 1 : -1;
+      piece(m, led, 0.66, -0.035, face * 0.753, 0.23, 0.046, 0.02);
+      w.items.get(i.action).indicator = led;
+    }
     if (k === 'Hob')
       for (const side of [-1, 1])
         detail(m, new T.TorusGeometry(0.31, 0.024, 6, 28), dark, 0.44 * side, 0.052, 0).rotation.x =
@@ -273,7 +304,20 @@ export function finish(c, w) {
             side ? 0.075 : 0.14,
           );
     }
-    if (k === 'Fridge') piece(m, dark, -0.55, -0.4, 0.13, 0.065, 1.65, 0.09);
+    if (k === 'Fridge') {
+      const side = x < 19;
+      piece(m, dark, side ? a / 2 + 0.045 : -0.65, 0, side ? 0.65 : d / 2 + 0.045, 0.09, 1.65, 0.09);
+      piece(
+        m,
+        dark,
+        side ? a / 2 : 0,
+        1.04,
+        side ? 0 : d / 2,
+        side ? 0.03 : a - 0.12,
+        0.04,
+        side ? d - 0.12 : 0.03,
+      );
+    }
     if (k === 'Fan') for (const blade of m.children) blade.material = walnut;
     if (k === 'TV') piece(m, dark, 0, 0, 0.05, a + 0.1, b + 0.1, 0.08);
     if (k === 'Shrub' || k === 'Plant') {

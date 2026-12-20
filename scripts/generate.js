@@ -1,3 +1,5 @@
+import { schedules } from '../js/coordination.js';
+import { csv } from '../js/review.js';
 import { reconcile } from './reconcile.js';
 import { withHouse } from './browser.js';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
@@ -21,6 +23,12 @@ await withHouse(async (page, download) => {
   }
   const data = JSON.parse(await readFile(await (await download('[data-file="Model JSON"]')).path()));
   await writeFile(resolve(docs, 'Findings-92.csv'), reconcile(data));
+  for (const [key, rows] of Object.entries(schedules(data))) {
+    await writeFile(
+      resolve(docs, key[0].toUpperCase() + key.slice(1) + '.csv'),
+      csv(rows).replaceAll('\r\n', '\n') + '\n',
+    );
+  }
   console.log(data.components.length, 'components', data.issues.length, 'review items');
   for (const f of ['gf', '2f']) {
     await page.locator('#bp-floor-' + f).evaluate((el) => el.click());

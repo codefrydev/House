@@ -1,3 +1,4 @@
+import { recess, sink } from './kitchen.js';
 import { bathroom } from './bathroom.js';
 import * as T from 'three';
 import { styles } from './simulation.js';
@@ -204,6 +205,13 @@ export function model(c) {
         kind = h > 6 ? 'Wardrobe' : 'Cabinet';
         const side = d > w,
           dir = side ? (x < 19 ? 1 : -1) : (z > 34 && z < 38) || z < 22 ? 1 : -1;
+        const bowl = services.devices.find(
+          (device) =>
+            device.kind === 'Sink' &&
+            Math.abs(device.pos[0] - x) < w / 2 &&
+            Math.abs(device.pos[2] - z) < d / 2,
+        );
+        if (bowl) recess(m, bowl);
         const n = Math.ceil(Math.max(w, d) / 2.2),
           span = Math.max(w, d) / n;
         for (let i = 0; i < n; i++) {
@@ -219,7 +227,7 @@ export function model(c) {
             'Cabinet ' + items.size,
           );
           motors.push({ e: door, axis: side ? 'z' : 'x', delta: span * 0.75 });
-          furniture(
+          const handle = furniture(
             f,
             'Pull',
             [
@@ -231,6 +239,8 @@ export function model(c) {
             brass,
             'disc',
           );
+          handle.info.action = door.info.action;
+          motors.push({ e: handle, axis: side ? 'z' : 'x', delta: span * 0.75 });
         }
       } else if (a === c.matPlant) {
         kind = 'Shrub';
@@ -240,7 +250,7 @@ export function model(c) {
       kind =
         Math.abs(h - 0.9) < 0.0001 && a !== c.matIntWall
           ? 'Roof slab'
-          : h === 2.5
+          : Math.abs(h - plot.parapet) < 0.0001
             ? 'Parapet'
             : w === 7
               ? 'Tank'
@@ -268,6 +278,14 @@ export function model(c) {
       if (w === 15) {
         kind = action = 'Gate';
         layer = 'Joinery';
+      }
+    }
+    if (m.userData.kind) {
+      kind = m.userData.kind;
+      if (kind === 'Flashing allowance') {
+        layer = 'Finishes';
+        stage = 11;
+        solid = false;
       }
     }
     const e = register(m, f, layer, stage, kind, solid, action);
@@ -306,7 +324,15 @@ export function model(c) {
     const dims = (a, b, d) => (along ? [a, b, d] : [d, b, a]);
     add(f, 'Structure', f ? 9 : 7, 'Lintel', [x, head + 0.25, z], dims(w + 1, 0.5, 0.49), 0xa1aab4);
     if (kind === 'Window') {
-      add(f, 'Finishes', 12, 'Sill', [x, y - 0.08, z], dims(w - 0.025, 0.14, 1), linen);
+      add(
+        f,
+        'Finishes',
+        12,
+        'Sill',
+        [x < 1 ? 0.45 : x > 37 ? 37.55 : x, y - 0.08, z < 1 ? 0.45 : z],
+        dims(w - 0.025, 0.14, z > 47 ? 1 : 0.86),
+        linen,
+      );
       if (z > 47) add(f, 'Masonry', 12, 'Sunshade', [x, head + 0.4, z + 0.85], [w + 1, 0.2, 1.7], linen);
       continue;
     }
@@ -410,11 +436,11 @@ export function model(c) {
   );
   for (const [x, z, w, d] of [
     [19, 0.25, 38, 0.5],
-    [19, plot.house - 0.25, 38, 0.6],
-    [0.25, plot.house / 2, 0.5, plot.house - 1.1],
-    [37.75, plot.house / 2, 0.5, plot.house - 1.1],
+    [19, plot.house - 0.25, 38, 0.5],
+    [0.25, plot.house / 2, 0.5, plot.house - 1],
+    [37.75, plot.house / 2, 0.5, plot.house - 1],
   ]) {
-    add(2, 'Finishes', 15, 'Coping', [x, 23.36, z], [w, 0.12, d], linen);
+    add(2, 'Finishes', 15, 'Coping', [x, floors[2] + plot.parapet + 0.06, z], [w, 0.12, d], linen);
   }
   for (const f of [0, 1]) {
     const y = floors[f];
@@ -432,9 +458,9 @@ export function model(c) {
     [36, 23.6],
   ]) {
     const side = x < 19 ? 1 : -1;
-    add(0, 'Finishes', 12, 'Backsplash', [x - side * 1.01, 4.4, z], [0.08, 1.2, 4.15], 0x9bb8ad);
-    for (const dz of [-2.8, 2.8])
-      furniture(0, 'Wall cabinet', [x - side * 0.41, 7.45, z + dz], [1.22, 2.5, 1.42], oak, 'box');
+    add(0, 'Finishes', 12, 'Backsplash', [x - side * 0.96, 3.96, z], [0.08, 0.32, 4.15], 0x9bb8ad);
+    for (const dz of x < 19 ? [3.13] : [-3.07, 3.08])
+      furniture(0, 'Wall cabinet', [x < 19 ? 1.36 : 36.64, 7.24, z + dz], [1.22, 2.5, 1.42], oak, 'box');
   }
   for (const z of [22, 24.2, 26.4])
     for (const x of [18.68, 24.32]) furniture(0, 'Chair back', [x, 3.3, z], [0.14, 2.05, 1.16], oak);
@@ -497,7 +523,9 @@ export function model(c) {
   plant(0, 'Cistern', [8, -1, 52], [5, 2, 3], 0x487184, 5);
   plant(0, 'Water meter', [3, 1.45, 58], [0.6, 1, 0.6]);
   plant(0, 'Collection', [5, -1, 54], [2.8, 2, 0.9], 0x529d92, 5);
-  plant(0, 'Inspection chamber', [35, -1.1, 55], [2, 2, 2], 0x796c62, 5);
+  plant(0, 'Inspection chamber', [35, -1.2, 55], [2, 2.2, 2], 0x796c62, 5);
+  add(0, 'Fixtures', 13, 'Meter pedestal', [22, 2.05, 59], [0.62, 2.3, 0.42], slate);
+  add(0, 'Fixtures', 13, 'Meter plinth', [3, 0.9, 58], [0.78, 0.1, 0.75], slate);
   plant(0, 'Main meter', [22, 4, 59], [1, 1.6, 0.5]);
   plant(0, 'Inverter', [23, 2, 40], [1, 1.8, 1]);
   plant(2, 'Solar provision', [31, 21.2, 39], [6, 0.22, 4], 0x304870, 15);
@@ -505,6 +533,7 @@ export function model(c) {
     [0, 6],
     [1, 15.9],
   ]) {
+    add(f, 'Fixtures', 13, 'Board backplate', [23.64, y, 39], [0.22, 1.85, 1.23], slate);
     const panel = plant(f, 'Distribution ' + f, [23.35, y, 39], [0.36, 2, 1.4]);
     for (const [i, kind] of ['Main isolator', 'Surge protection', 'Circuit protection'].entries()) {
       add(
@@ -549,10 +578,16 @@ export function model(c) {
     if (id.endsWith('Switch feed'))
       add(f, 'Power', 10, 'Junction box', points.at(-2), [0.28, 0.28, 0.28], slate);
     if (id.endsWith(' waste')) add(f, 'Drain', 10, 'Trap', points[1], [0.33, 0.28, 0.35], 0xb4b4c2, 'round');
-    if (id.includes('refrigerant')) plant(2, id + ' unit', points.at(-1), [2, 1.2, 1.1], linen);
+    if (id.includes('refrigerant')) {
+      const [x, y, z] = points.at(-1);
+      plant(2, id + ' unit', [x, y, z], [2, 1.2, 1.1], linen);
+      for (const dx of [-0.74, 0.74])
+        add(2, 'Fixtures', 13, 'Condenser rail', [x + dx, 20.931, z], [0.18, 0.14, 1.24], matSteel);
+    }
     if (id.endsWith('branch'))
       add(f, 'Cold', 10, 'Valve', points.at(-1), [0.38, 0.32, 0.38], brass, 'disc', false, id);
-    if (id.startsWith('Stack')) add(0, 'Drain', 10, 'Cleanout', points[1], [0.44, 0.35, 0.44], slate, 'disc');
+    if (id.startsWith('Stack'))
+      add(0, 'Drain', 10, 'Cleanout', points.at(-2), [0.44, 0.35, 0.44], slate, 'disc');
   }
   for (const d of services.devices) {
     const { f, kind: k, pos: p, id, style } = d,
@@ -573,6 +608,32 @@ export function model(c) {
     }
     if (k === 'AC')
       size = z === 11.35 || d.room === 'R23' || d.room === 'R24' ? [2.5, 1, 0.6] : [0.6, 1, 2.5];
+    if (k === 'AC') {
+      const rear = z === 11.35,
+        across = size[0] > 1,
+        gap = rear ? 0.1 : across ? 0.31 : 0.29;
+      add(
+        f,
+        'Fixtures',
+        13,
+        'AC backplate',
+        [x + (across ? 0 : (x < 19 ? 1 : -1) * (0.3 + gap / 2)), y, z + (across ? 0.3 + gap / 2 : 0)],
+        across ? [2.22, 0.73, gap] : [gap, 0.73, 2.22],
+        slate,
+      );
+    }
+    if (k === 'Exhaust' && z === 1.15)
+      add(f, 'Fixtures', 13, 'Extractor sleeve', [x, y, 0.885], [0.24, 0.3, 0.27], slate);
+    if (k === 'Heater' && z === 4)
+      add(
+        f,
+        'Fixtures',
+        13,
+        'Heater bracket',
+        [x + (x < 19 ? 0.4025 : -0.4025), y, z],
+        [0.055, 1, 0.52],
+        slate,
+      );
     if (k === 'Switch' || k === 'Outlet') {
       const horizontal = ['R16', 'R19', 'R20', 'R23', 'R24', 'R25'].includes(d.room);
       size = horizontal ? [0.42, 0.44, 0.12] : [0.12, 0.44, 0.42];
@@ -584,7 +645,7 @@ export function model(c) {
       size = [0.4, 0.04, 0.4];
       col = slate;
     }
-    if (['Sink', 'Garden tap'].includes(k)) {
+    if (k === 'Garden tap') {
       add(
         f,
         'Fixtures',
@@ -610,10 +671,44 @@ export function model(c) {
         id,
       );
     }
+    if (k === 'Exhaust' && ['R13', 'R14'].includes(d.room)) size = [0.32, 0.29, 0.26];
     if (k === 'Hob') {
       size = [1.85, 0.08, 1.1];
       col = slate;
-      add(f, 'Fixtures', 14, 'Hood', [x, y + 3, z], [2.2, 0.62, 1.5], matSteel);
+      const control = d.room + '-Exhaust';
+      add(f, 'Finishes', 12, 'Backsplash', [x, 5.25, x < 19 ? 12.296 : 28.204], [2.74, 2.9, 0.08], 0x9bb8ad);
+      add(f, 'Fixtures', 14, 'Hood', [x, y + 3, z], [2.2, 0.36, 1.5], matSteel, 'round', false, control);
+      add(
+        f,
+        'Fixtures',
+        14,
+        'Hood riser',
+        [x, (y + 3.18 + 8.8) / 2, z],
+        [0.82, 8.8 - y - 3.18, 0.78],
+        matSteel,
+        'box',
+        false,
+        control,
+      );
+      for (const offset of [-0.66, 0, 0.66])
+        add(
+          f,
+          'Fixtures',
+          14,
+          'Grease filter',
+          [x + offset, y + 2.8, z],
+          [0.585, 0.038, 1.18],
+          slate,
+          'round',
+          false,
+          control,
+        );
+      const end = x < 19 ? 0.75 : 37.25;
+      add(f, 'Fixtures', 14, 'Duct cover', [(x + end) / 2, 8.8, z], [Math.abs(end - x), 0.51, 0.59], linen);
+    }
+    if (k === 'Fridge') {
+      size = x < 19 ? [1.63, 5.74, 1.9] : [1.98, 5.74, 2];
+      col = 0xa8b2b6;
     }
     if (k === 'TV') {
       size = [4.3, 2.4, 0.08];
@@ -621,9 +716,23 @@ export function model(c) {
     }
     if (['TV', 'Hob', 'Outlet', 'Fridge', 'Exhaust', 'Pump', 'AC', 'Washer', 'Heater', 'Wi-Fi'].includes(k))
       col = material(col.isMaterial ? col.color : col);
-    const ent = ['WC', 'Shower', 'Basin'].includes(k)
-      ? bathroom(d, add, c)
-      : add(f, 'Fixtures', 13, k, p, size, col, shape, ['Washer', 'Pump', 'Heater'].includes(k), id);
+    const ent =
+      k === 'Sink'
+        ? sink(d, add)
+        : ['WC', 'Shower', 'Basin'].includes(k)
+          ? bathroom(d, add, c)
+          : add(
+              f,
+              'Fixtures',
+              13,
+              k,
+              p,
+              size,
+              col,
+              shape,
+              ['Washer', 'Pump', 'Heater', 'Fridge'].includes(k),
+              id,
+            );
     ent.device = d;
     ent.info.room = d.room;
     if (style) {

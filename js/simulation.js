@@ -1,10 +1,6 @@
 import { scenarios, rooms } from './building.js';
-export const styles = {
-  Downlight: [12, 1, 0.22],
-  Spot: [7, 0.56, 0.36],
-  Pendant: [18, 1.18, 1.95],
-  Sconce: [9, 0.65, 0.65],
-};
+import { styles } from './building.js';
+export { styles };
 export function initial(i = 0) {
   return {
     scenario: scenarios[i],

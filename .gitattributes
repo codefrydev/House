@@ -1,0 +1,9 @@
+# The viewer exports binary STL and GLB files.
+*.glb binary
+*.stl binary
+*.jpg binary
+*.png binary
+
+# Keep generated review documents consistent across platforms.
+review/*.csv text eol=lf
+review/*.svg text eol=lf

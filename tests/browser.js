@@ -33,6 +33,8 @@ await withHouse(async (page, download) => {
     ])
       assert.equal(parts.find((c) => c.kind === part).action, room.id + '-' + device);
   }
+  for (const kind of ['Sink', 'Gooseneck tap', 'Strainer', 'Hood', 'Hood riser', 'Duct cover'])
+    assert.equal(model.components.filter((c) => c.kind === kind).length, 2, kind);
   const open = model.issues.filter((i) => i.status === 'Open');
   assert.deepEqual(
     open.filter((i) =>
@@ -40,6 +42,9 @@ await withHouse(async (page, download) => {
     ),
     [],
   );
+  assert.equal(open.length, 8);
+  assert.equal(new Set(open.map((i) => i.id)).size, 8);
+  assert.ok(open.every((i) => i.requestedInputs));
   assert.ok(open.some((i) => i.evidence.includes('Eccentric boundary')));
   for (const kind of ['Footing', 'Excavation bed']) {
     const pieces = model.components.filter((c) => c.kind === kind);
@@ -88,6 +93,10 @@ await withHouse(async (page, download) => {
   assert.equal(glb.toString('utf8', 0, 4), 'glTF');
   assert.ok(JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12))).animations.length > 0);
   assert.ok(JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12))).images.length >= 20);
+  const doc = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
+  const walls = doc.materials.filter((m) => m.name?.startsWith('white_plaster_02'));
+  assert.ok(walls.length && walls.every((m) => !m.emissiveFactor?.some((n) => n > 0)));
+  assert.ok(doc.meshes.some((m) => m.primitives.some((p) => p.attributes.COLOR_0 != null)));
   console.log('GLB', glb.length);
   await click('#plan');
   await click('#bp-floor-2f');
@@ -265,4 +274,28 @@ await withHouse(async (page) => {
     if (id === 'Switch' || id === 'Ceiling') assert.equal(state['R5-Mirror'], false);
   }
   console.log('Bathroom controls and independent lights verified');
+});
+
+await withHouse(async (page) => {
+  const settle = () =>
+    page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    );
+  for (const i of [12, 13]) {
+    await page.selectOption('#destination', String(i));
+    await page.click('#first');
+    await settle();
+    await page.mouse.click(640, i === 12 ? 456 : 368);
+    await page.mouse.move(640, 360);
+    await page.mouse.down();
+    await page.mouse.move(i === 12 ? 930 : 1026, i === 12 ? 200 : 186);
+    await page.mouse.up();
+    await settle();
+    await page.mouse.click(640, 360);
+    const state = await page.evaluate(() => JSON.parse(localStorage.getItem('house-v2')).sim.on);
+    for (const device of ['Sink', 'Exhaust']) assert.equal(state[rooms[i].id + '-' + device], true);
+    await page.keyboard.press('Escape');
+    await page.click('#endWalk');
+  }
+  console.log('Both kitchen mixers and hood controls verified');
 });

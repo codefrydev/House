@@ -1,3 +1,4 @@
+import { schedules } from './coordination.js';
 import * as T from 'three';
 import { plot, rooms, floors, palette, stages, scenarios } from './building.js';
 import { bounds } from './model.js';
@@ -102,9 +103,29 @@ export function audit(c, w) {
         'Check service access against manufacturer clearance',
       );
   }
+  // Test the entire swept route, including diagonal drain runs, through
+  // each clear opening as well as against framing.
+  const openings = c.openings.map((o) => {
+    const half = o.width / 2,
+      along = o.axis === 'X',
+      dx = along ? half : 0.25,
+      dz = along ? 0.25 : half;
+    return { box: new T.Box3(new V(o.x - dx, o.y, o.z - dz), new V(o.x + dx, o.head, o.z + dz)), info: o };
+  });
+  const obstacles = [...frame, ...openings];
+  const cables = c.services.routes
+    .filter((r) => ['Power', 'Data'].includes(r.system))
+    .flatMap((r) =>
+      r.points.slice(1).map((end, i) => ({
+        info: r,
+        box: new T.Box3().setFromPoints([new V(...r.points[i]), new V(...end)]).expandByScalar(r.radius),
+      })),
+    );
+  const wetObstacles = obstacles.concat(cables);
   for (const e of w.routes) {
     const points = e.route.points;
-    for (const b of frame) {
+    const wet = ['Cold', 'Hot', 'Drain', 'Rain'].includes(e.route.system);
+    for (const b of wet ? wetObstacles : obstacles) {
       const box = b.box.clone().expandByScalar(e.route.radius + 0.01);
       if (
         points.slice(1).some((p, i) => {
@@ -123,38 +144,128 @@ export function audit(c, w) {
         );
     }
   }
-  for (const [layer, message, next] of [
-    [
-      'Structure',
-      'Eccentric boundary pads, loads, reinforcement, soil, seismic and tank support unverified',
-      'Review boundary pad moments, ties or combined foundations and bearing using surveyed limits and soil report',
-    ],
-    [
-      'Masonry',
-      'Side openings and flush roof edges at plot limits',
-      'Confirm setbacks, neighbours and daylight',
-    ],
-    [
-      'Power',
-      'Illustrative circuits and protective equipment',
-      'Verify supply, protection, backup, earthing and load schedule',
-    ],
-    [
-      'Drain',
-      'Illustrative falls, venting and outlet levels',
-      'Confirm invert levels, sewer, trap and vent details',
-    ],
-    ['Air', 'Duct and condenser space provisional', 'Check maintenance and exhaust clearances'],
-    ['Cold', 'Supply source and water pressure unknown', 'Confirm mains, storage, pump and pipe sizing'],
-  ])
-    issue(w.entries.find((e) => e.info.layer === layer).info.id, 'High', message, next);
-  const parapet = w.entries.find((e) => e.info.kind === 'Parapet');
-  issue(parapet.info.id, 'High', 'Parapet reconciled to 2.5 ft', 'Verify fall protection and local rules');
-  issue(
-    parapet.info.id,
+  const { pads, edges, circuits, falls } = schedules({
+    components: w.entries.map((e) => e.info),
+    openings: c.openings,
+    ...c.services,
+  });
+  const first = (kind) => w.entries.find((e) => e.info.kind === kind);
+  const parts = (kind) => w.entries.filter((e) => e.info.kind === kind);
+  const eccentric = pads.filter((p) => p.review === 'Eccentric');
+  for (const e of w.entries.filter((e) =>
+    ['Masonry', 'Finishes', 'Joinery', 'Slabs', 'Fixtures', 'Furniture'].includes(e.info.layer),
+  )) {
+    const { min, max } = e.box;
+    if (min.x < -0.001 || max.x > plot.width + 0.001 || min.z < -0.001 || max.z > plot.depth + 0.001)
+      issue(e.info.id, 'High', e.info.kind + ' exceeds plot', 'Check projection against surveyed boundary');
+  }
+  for (const row of falls.filter((r) => r.review === 'Check direction'))
+    issue(
+      first(row.route).info.id,
+      'High',
+      row.route + ' segment ' + row.segment + ' has no fall',
+      'Review gravity route',
+    );
+  const tileTop = first('Terrace tiles').box.max.y;
+  const coping = parts('Coping');
+  const parapets = parts('Parapet');
+  for (const wall of parapets) {
+    const cap = coping.find(
+      (e) =>
+        Math.abs(e.box.min.y - wall.box.max.y) < 0.001 &&
+        e.box.min.x <= wall.box.min.x + 0.001 &&
+        e.box.max.x >= wall.box.max.x - 0.001 &&
+        e.box.min.z <= wall.box.min.z + 0.001 &&
+        e.box.max.z >= wall.box.max.z - 0.001,
+    );
+    if (!cap) issue(wall.info.id, 'High', 'Discontinuous coping', 'Review perimeter cover');
+  }
+  for (const unit of w.entries.filter((e) => e.info.kind.endsWith('refrigerant unit'))) {
+    const supports = parts('Condenser rail').filter(
+      (r) =>
+        Math.abs(r.box.min.y - tileTop) < 0.001 &&
+        Math.abs(r.box.max.y - unit.box.min.y) < 0.001 &&
+        r.box.clone().expandByScalar(0.001).intersectsBox(unit.box),
+    );
+    if (supports.length !== 2)
+      issue(unit.info.id, 'High', 'Condenser support gap', 'Align both modeled rails');
+  }
+  const cap = first('Chimney cap');
+  const passage = new T.Box3(new V(1.33, 4.51, 25.41), new V(2.07, cap.box.min.y - 0.01, 26.59));
+  for (const b of w.entries.filter((e) => !e.route && passage.intersectsBox(e.box)))
+    issue(b.info.id, 'High', 'Flue path obstructed by ' + b.info.kind, 'Review reserved opening');
+  const open = (kind, evidence, next, request, priority = 'High') => {
+    issue(first(kind).info.id, priority, evidence, next);
+    issues.at(-1).requestedInputs = request;
+  };
+  open(
+    'Footing',
+    'Eccentric boundary pads · ' +
+      eccentric.length +
+      ' of ' +
+      pads.length +
+      ' offset. Column and pad centers recorded.',
+    'Verify bearing, eccentric loads, seismic design, reinforcement, frame and loaded tank support.',
+    'Survey, soil report, proposed materials, future floors and tank capacity',
+  );
+  open(
+    'Sill',
+    'Side openings and rear openings · ' +
+      edges.length +
+      ' windows or vents on boundary walls. Sills trimmed inside plot.',
+    'Check allowable openings, setbacks, daylight and exhaust discharge.',
+    'Site location, north, boundary survey, street side and neighboring buildings',
+  );
+  open(
+    'Distribution 0',
+    'Illustrative circuits · ' +
+      circuits.length +
+      ' groups, ' +
+      circuits.reduce((n, i) => n + i.fullLampWatts, 0) +
+      ' W of lamps at full output. Other load ratings pending.',
+    'Confirm supply, demand, distribution, backup, protective devices and earthing.',
+    'Utility, phase, voltage, sanctioned load, appliance ratings and backup requirements',
+  );
+  open(
+    'Inspection chamber',
+    'Illustrative falls · ' +
+      falls.length +
+      ' drainage and rain segments screened for direction. Coordinates are centerlines.',
+    'Verify inverts, vent termination, falls, traps, condensate disposal and storm outfall.',
+    'Survey datum, ground levels, sewer or septic connection, outlet invert and storm destination',
+  );
+  open(
+    'R13 duct',
+    'Duct and condenser space provisional · ' +
+      parts('Hood').length +
+      ' hoods and ' +
+      parts('Condenser rail').length / 2 +
+      ' condenser rail pairs.',
+    'Confirm duct losses, external discharge permissions, noise and service space.',
+    'AC, extractor and hood models, allowed locations and clearance diagrams',
+  );
+  open(
+    'Water meter',
+    'Supply source and water pressure unknown. Fill, overflow and fixture ports modeled.',
+    'Check demand, storage, pump duty, hot water and pipe sizing.',
+    'Occupants, source, supply schedule, flow and pressure readings, tank and pump specifications',
+  );
+  open(
+    'Parapet',
+    'Parapet · ' +
+      plot.parapet +
+      ' ft masonry. Minimum coping top above modeled tile ' +
+      Math.min(...coping.map((e) => e.box.max.y - tileTop)).toFixed(3) +
+      ' ft.',
+    'Verify finished guard height, openings and resistance with local designer.',
+    'Terrace use, approved guard detail and local authority',
+  );
+  open(
+    'Chimney stack',
+    'Chimney chase, open cap sides and flashing allowance modeled separately from kitchen exhaust.',
+    'Check liner, draft, separation, waterproofing and termination.',
+    'Fireplace type, fuel, model, flue manual and nearby roof heights',
     'Review',
-    'Chimney opening coordinated with roof slab',
-    'Verify flue, flashing and fire separation',
   );
   issue(
     w.entries.find((e) => e.info.kind === 'Door').info.id,
@@ -311,6 +422,7 @@ export function exporter(c, w) {
         for (const child of m.children.slice(e.detailOffset)) child.visible = true;
       }
       if (printing) {
+        if (e.printGeometry) m.geometry = e.printGeometry;
         m.position.copy(e.base);
         m.scale.setScalar(1);
         const hinge = w.motors.find((a) => a.e === e && a.swing);

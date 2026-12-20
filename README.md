@@ -40,6 +40,12 @@ Explore defaults to Realistic. Choose Simple model in Preferences to reduce surf
 
 ## Review deliverables
 
+[Eight open reviews and requested owner inputs](review/Owner-inputs.md) explains each change and the evidence still needed. Engineering offers [pad offsets](review/Pads.csv), [boundary openings](review/Edges.csv), [circuit groups](review/Circuits.csv) and [drain falls](review/Falls.csv). Local notes are included in Model JSON. The four schedules use the current model.
+
+The geometric audit screens services against the structural frame and opening boxes, plus power and data against cold, hot, rain and drainage routes. It uses model radii plus a 0.01 ft numerical margin. It does not check all service pairs, penetration details or required code clearances.
+
+The kitchens have recessed sink bowls, taps, strainers, hoods and separate exhaust routes. Select the sink or mixer to run water and the hood to switch its extractor. Brushed metal, granite, tile and limewash surfaces are generated and reused locally. Static vertex shading improves visibility at room corners without a screen-space rendering pass.
+
 [All 92 original findings](review/Findings-92.csv) are tracked individually against the baseline in `scripts/baseline.json`. The current geometry passes 84 of the original checks. Eight items remain open for survey, design or specialist review.
 
 | Original findings | Change and limits |

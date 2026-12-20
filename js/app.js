@@ -536,15 +536,6 @@ addBox(furnitureGroup, 19.8, 21.0, BASE_H, 23.2, 27.4, BASE_H + 2.5, matWoodMed)
 
 // Interior Fixtures: Kitchen Sinks, Stoves & Fridges
 const matSteel = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.7 });
-const matStove = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
-// Kitchen 2 (top-left): sink, stove, fridge
-addBox(furnitureGroup, 1.0, 15.2, BASE_H + 2.8, 2.3, 17.2, BASE_H + 2.9, matSteel);
-addBox(furnitureGroup, 3.2, 12.6, BASE_H + 2.8, 5.2, 14.0, BASE_H + 2.95, matStove);
-addBox(furnitureGroup, 0.9, 12.4, BASE_H, 2.53, 14.3, BASE_H + 5.8, matSteel);
-// Kitchen 1 (right): sink, stove, fridge
-addBox(furnitureGroup, 35.2, 22.5, BASE_H + 2.8, 36.8, 24.8, BASE_H + 2.9, matSteel);
-addBox(furnitureGroup, 30.2, 26.0, BASE_H + 2.8, 32.5, 27.6, BASE_H + 2.95, matStove);
-addBox(furnitureGroup, 27.5, 19.5, BASE_H, 29.5, 21.5, BASE_H + 5.8, matSteel);
 // Living room rug under coffee table (cleanly above floor finish at BASE_H + 0.06)
 const matRug = new THREE.MeshStandardMaterial({ color: 0x7c6f64, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 addBox(furnitureGroup, 9.8, 21.2, BASE_H + 0.08, 15.6, 27.0, BASE_H + 0.14, matRug);
@@ -556,8 +547,17 @@ addBox(wallCutawayGroup, 0.75, 23.2, BASE_H, 3.75, 28.8, BASE_H + 0.35, matHeart
 addBox(wallCutawayGroup, 0.75, 23.5, BASE_H + 0.35, 2.75, 24.6, BASE_H + 3.5, matIntWall);     // Left pier
 addBox(wallCutawayGroup, 0.75, 27.4, BASE_H + 0.35, 2.75, 28.5, BASE_H + 3.5, matIntWall);     // Right pier
 addBox(wallCutawayGroup, 0.75, 24.6, BASE_H + 0.35, 1.25, 27.4, BASE_H + 3.5, matFirebrick);   // Firebrick back
-addBox(wallCutawayGroup, 0.75, 23.3, BASE_H + 3.5, 3.0, 28.7, BASE_H + 3.9, matWoodDark);      // Mantel shelf
-addBox(wallCutawayGroup, 0.75, 24.25, BASE_H + 3.9, 2.45, 27.75, WALL_H, matIntWall);          // Chimney chase to roof
+// Preserve the outer envelope and reserve a continuous void through both slabs.
+// Concept only. Liner, offsets, termination and clearances depend on the appliance.
+const cx0 = 0.75, cy0 = 24.25, cx1 = 2.45, cy1 = 27.75;
+function chase(group,bottom,top,kind='Chimney chase',material=matIntWall,rect=[cx0,cy0,cx1,cy1],inner=[1.32,25.4,2.08,26.6]){
+  const [x,z,r,t]=rect, [a,b,c,d]=inner;
+  for(const [l,n,h,s] of [[x,z,r,b],[x,d,r,t],[x,b,a,d],[c,b,r,d]]){
+    addBox(group,l,n,bottom,h,s,top,material).userData.kind=kind;
+  }
+}
+chase(wallCutawayGroup,BASE_H+3.5,BASE_H+3.9,'Firebox surround',matFirebrick,[.75,23.3,3,28.7]);
+chase(wallCutawayGroup,BASE_H+3.9,WALL_H);
 // Firewood logs + warm fire glow inside firebox
 addBox(furnitureGroup, 1.45, 25.0, BASE_H + 0.35, 2.15, 27.0, BASE_H + 0.75, matWoodDark);
 addBox(furnitureGroup, 1.55, 25.3, BASE_H + 0.75, 2.05, 26.7, BASE_H + 1.55, matFlame);
@@ -573,7 +573,7 @@ const f2WinHead = f2Floor + 7.0;
 const f2VentSill = f2Floor + 5.0;
 const f2VentHead = f2Floor + 7.0;
 // Floor 2 slab split around chimney chase cutout (x=0.75..2.45, y=24.25..27.75)
-const cx0 = 0.75, cy0 = 24.25, cx1 = 2.45, cy1 = 27.75;
+chase(floor2Group,f2Base,f2Floor);
 addBox(floor2Group, 0, 0, f2Base, PLOT_W, cy0, f2Floor, matSlab);
 addBox(floor2Group, 0, cy1, f2Base, PLOT_W, HOUSE_D, f2Floor, matSlab);
 addBox(floor2Group, 0, cy0, f2Base, cx0, cy1, f2Floor, matSlab);
@@ -639,7 +639,7 @@ addF2WallY(0, EXT_T, EXT_T, HOUSE_D - EXT_T, matExtWall, f2LeftOps);
 f2LeftOps.forEach(([a, b, z0, z1]) => addWindowY(0, EXT_T, a, b, z0, z1, floor2Group, f2DoorsGroup));
 
 // Chimney chase continuing straight up through Floor 2
-addBox(floor2Group, 0.75, 24.25, f2Floor, 2.45, 27.75, f2Top, matIntWall);
+chase(floor2Group,f2Floor,f2Top);
 
 const f2RightOps = [
   [3.75, 8.75, f2WinSill, f2WinHead], [18.0, 24.0, f2WinSill, f2WinHead], [39.0, 44.0, f2WinSill, f2WinHead],
@@ -717,19 +717,22 @@ const roofTop = WALL_H + slabT;
 
 // Solid roof slab (with eave overhang)
 for(const [a,b,c,d] of [[0,0,PLOT_W,cy0],[0,cy1,PLOT_W,HOUSE_D+eave],[0,cy0,cx0,cy1],[cx1,cy0,PLOT_W,cy1]]) addBox(roofGroup,a,b,WALL_H,c,d,roofTop,matRoof);
-addBox(roofGroup,cx0,cy0,WALL_H,cx1,cy1,roofTop,matIntWall);
+chase(roofGroup,WALL_H,roofTop);
 
 // Terrace parapet walls (2.5 ft high, 0.5 ft thick) + Overhead Water Tank
 addBox(roofGroup, 0, 0, roofTop, PLOT_W, 0.5, roofTop + plot.parapet, matExtWall);
 addBox(roofGroup, 0, HOUSE_D - 0.5, roofTop, PLOT_W, HOUSE_D, roofTop + plot.parapet, matExtWall);
 addBox(roofGroup, 0, 0.5, roofTop, 0.5, HOUSE_D - 0.5, roofTop + plot.parapet, matExtWall);
 addBox(roofGroup, PLOT_W - 0.5, 0.5, roofTop, PLOT_W, HOUSE_D - 0.5, roofTop + plot.parapet, matExtWall);
-addBox(roofGroup, 15.0, 1.5, roofTop, 23.0, 5.5, roofTop + 0.4, matSlab);
+addBox(roofGroup, 15.0, 1.5, roofTop, 23.0, 5.5, roofTop + 0.4, matSlab).userData.kind='Tank platform';
 addBox(roofGroup, 15.5, 2.0, roofTop + 0.4, 22.5, 5.0, roofTop + 3.4, matSteel);
 
 // Chimney stack & cap rising above roof slab
-addBox(roofGroup, 0.75, 24.25, roofTop, 2.45, 27.75, roofTop + 3.5, matIntWall);
-addBox(roofGroup, 0.55, 24.05, roofTop + 3.5, 2.65, 27.95, roofTop + 3.85, matRoof);
+chase(roofGroup,roofTop,roofTop+3.1,'Chimney stack');
+chase(roofGroup,roofTop+.062,roofTop+.14,'Flashing allowance',matSteel,[.59,24.09,2.61,27.91],[cx0,cy0,cx1,cy1]);
+for(const x of [.88,2.16]) for(const z of [24.43,27.41])
+  addBox(roofGroup,x,z,roofTop+3.1,x+.16,z+.16,roofTop+3.5,matSteel).userData.kind='Cap support';
+addBox(roofGroup, 0.55, 24.05, roofTop + 3.5, 2.65, 27.95, roofTop + 3.85, matRoof).userData.kind='Chimney cap';
 
 // 4 corner L-shaped alignment lugs on underside (avoids all interior T-junction walls,
 // and allows stacking a future 2nd floor cleanly between ground floor and roof)
@@ -1016,7 +1019,7 @@ function estimateBOQ() {
   // Gross model volumes, before overlap deductions. Allowances are provisional.
   const scope=session.world.entries.filter(({info:i})=>!i.f||(i.f===1?hasF2:hasRoof))
   const volume=filter=>scope.filter(({info:i})=>filter(i)).reduce((sum,{info:i})=>sum+i.size.reduce((a,b)=>a*b),0)
-  const brickVol=volume(i=>['Wall','Parapet','Boundary'].includes(i.kind))
+  const brickVol=volume(i=>['Wall','Parapet','Boundary','Chimney chase','Chimney stack'].includes(i.kind))
   const bricksCount=Math.round(brickVol*13.5*1.05)
   const concreteCuFt=Math.round(volume(i=>['Structure','Slabs'].includes(i.layer)))
   const chimneyCutoutArea=1.7*3.5

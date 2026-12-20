@@ -1,20 +1,69 @@
-# Reference images
+# Local reference images and private site documents
 IMG_2682.PNG
 IMG_2683.PNG
+/site-private/
 
-# macOS
-.DS_Store
+# Local configuration
+.env
+.env.*
+!.env.example
+!.env.*.example
 
-# Python
+# Node dependencies, caches and build output
+node_modules/
+.npm/
+.cache/
+.vite/
+/dist/
+/build/
+
+# Playwright and test artifacts
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.auth/
+/coverage/
+.nyc_output/
+
+# Scratch work and browser downloads saved at the project root.
+# Keep published drawings, schedules and models in review/ and stl/.
+/tmp/
+/exports/
+/house.json
+/house.glb
+/house_model.obj
+/house_*.stl
+/house_engineering_drawing_*.svg
+/review.svg
+/house_cost_estimate.csv
+/house_boq_and_schedule.csv
+/Review.csv
+/Devices.csv
+/Rooms.csv
+/Quantities.csv
+/Pads.csv
+/Edges.csv
+/Circuits.csv
+/Falls.csv
+
+# Python tooling
 __pycache__/
 *.py[cod]
 *.egg-info/
 .venv/
 venv/
+.pytest_cache/
+.ruff_cache/
 
-# Editors & logs
+# OS, editor and temporary files
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
 .vscode/
 .idea/
 *.log
-
-node_modules/
+*.swp
+*.swo
+*~
+*.crdownload
